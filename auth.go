@@ -455,7 +455,7 @@ func (a *authState) setAuthCookie(w http.ResponseWriter, r *http.Request, value 
 // login" and the exceptions are named.
 func (a *authState) Gate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		securityHeaders(w)
+		securityHeaders(w, r)
 
 		path := r.URL.Path
 
@@ -506,12 +506,23 @@ func (a *authState) Gate(next http.Handler) http.Handler {
 // policy strict enough to be worth setting would break it. The sign-in and
 // administration pages were written for one and set their own, which is where
 // a policy actually buys something — see renderAuthPage.
-func securityHeaders(w http.ResponseWriter) {
+//
+// HSTS is attached only when the request reached the edge over TLS. A console
+// served over plain HTTP — the historical default on a loopback listener — is
+// one we must not pin the browser to https:// for, or the next visit from the
+// same browser will fail to load. reqsec.IsTLS already answers the right
+// question for direct TLS and for TLS-terminating reverse proxies.
+func securityHeaders(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "SAMEORIGIN")
 	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	h.Set("Permissions-Policy", "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()")
+	if reqsec.IsTLS(r) {
+		// One year, subdomains included; no preload. Preload is a submission to
+		// a browser-maintained list and must be an owner's deliberate choice.
+		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+	}
 }
 
 func isStaticAssetPath(path string) bool {

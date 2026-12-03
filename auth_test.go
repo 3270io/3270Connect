@@ -99,6 +99,33 @@ func TestGateAdmitsEverythingWithoutAuth(t *testing.T) {
 	}
 }
 
+// HSTS has to be attached only when the request reached the edge over TLS.
+// Setting it on a plain-HTTP response would pin the browser to https:// for
+// the next visit, and a console on a loopback listener served over plain HTTP
+// — the historical default — would then refuse to open in that browser at all.
+// This pins both directions so neither regresses: present under TLS (direct
+// and TLS_TERMINATED_UPSTREAM both qualify), absent otherwise.
+func TestHSTSOnlyWhenTheRequestReachedTheEdgeOverTLS(t *testing.T) {
+	a := newTestAuth(t, authz.ModeNone)
+
+	// Plain HTTP: the header must be absent.
+	w := gateRequest(a, http.MethodGet, "/dashboard", "")
+	if got := w.Header().Get("Strict-Transport-Security"); got != "" {
+		t.Errorf("plain HTTP: HSTS = %q, want it absent", got)
+	}
+
+	// An upstream edge that terminated TLS: the header must be present.
+	t.Setenv("TLS_TERMINATED_UPSTREAM", "true")
+	w = gateRequest(a, http.MethodGet, "/dashboard", "")
+	got := w.Header().Get("Strict-Transport-Security")
+	if !strings.Contains(got, "max-age=") || !strings.Contains(got, "includeSubDomains") {
+		t.Errorf("TLS: HSTS = %q, want max-age= and includeSubDomains", got)
+	}
+	if strings.Contains(got, "preload") {
+		t.Errorf("TLS: HSTS = %q, must not advertise preload", got)
+	}
+}
+
 func TestLocalOperatorIsAnAdministrator(t *testing.T) {
 	a := newTestAuth(t, authz.ModeNone)
 	r := httptest.NewRequest(http.MethodGet, "/admin", nil)
