@@ -115,3 +115,24 @@ func TestDashboardOGImageIsEmbedded(t *testing.T) {
 		t.Error("embedded og-image.png is empty")
 	}
 }
+
+// The theme buttons show three-letter codes, and the tooltip naming each one is
+// drawn for the pointer only, so a screen reader heard "GRN" with no colour.
+// The label keeps the visible code so a voice command naming it still works.
+func TestDashboardThemeButtonsHaveSpokenNames(t *testing.T) {
+	source, err := dashboardTemplateFS.ReadFile("templates/dashboard.gohtml")
+	if err != nil {
+		t.Fatalf("read embedded dashboard template: %v", err)
+	}
+
+	for _, want := range []string{
+		`aria-label="Phosphor green (GRN)">GRN</button>`,
+		`aria-label="Amber CRT (AMB)">AMB</button>`,
+		`aria-label="Ice blue (ICE)">ICE</button>`,
+		`aria-label="Daylight, light mode (DAY)">DAY</button>`,
+	} {
+		if !strings.Contains(string(source), want) {
+			t.Errorf("dashboard.gohtml: theme button missing %s", want)
+		}
+	}
+}
