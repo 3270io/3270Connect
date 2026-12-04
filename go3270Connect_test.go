@@ -1106,3 +1106,28 @@ func TestResolveTokenPlaceholder(t *testing.T) {
 		})
 	}
 }
+
+// The example input file checks the title at (1, 29) twice. Its
+// wait.forText lines carry a comma inside new Position(...), and splitting
+// the whole line on commas left the row and column in different pieces, so
+// every check was dropped without a word and the replay verified nothing.
+func TestLoadInputFileKeepsTheExampleFilesTextChecks(t *testing.T) {
+	steps, err := loadInputFile("exampleInputFile.txt")
+	if err != nil {
+		t.Fatalf("loadInputFile: %v", err)
+	}
+	want := connect3270.Coordinates{Row: 1, Column: 29, Length: len("3270 Example Application")}
+	checks := 0
+	for _, step := range steps {
+		if step.Type != "CheckValue" {
+			continue
+		}
+		checks++
+		if step.Text != "3270 Example Application" || step.Coordinates != want {
+			t.Errorf("CheckValue = %q at %+v, want %q at %+v", step.Text, step.Coordinates, "3270 Example Application", want)
+		}
+	}
+	if checks != 2 {
+		t.Fatalf("got %d CheckValue steps, want 2: %+v", checks, steps)
+	}
+}

@@ -906,6 +906,9 @@ func loadInputFile(filePath string) ([]Step, error) {
 			// A plain string is text to type; only a ControlKey names a key.
 			stepType := "FillString"
 			if strings.HasPrefix(key, "ControlKey.") {
+				// sendKeys(ControlKey.TAB, true): the second argument is
+				// not part of the key's name.
+				key, _, _ = strings.Cut(key, ",")
 				resolved, ok := controlKeyStepType(key)
 				if !ok {
 					// Typing the name of a key into the screen is not a
@@ -922,12 +925,13 @@ func loadInputFile(filePath string) ([]Step, error) {
 				pterm.Info.Printf("Added step: %s with text: %s\n", stepType, key)
 			}
 		} else if strings.HasPrefix(line, "yield wait.forText") {
-			parts := strings.Split(line, ",")
-			if len(parts) >= 2 {
-				text := strings.TrimPrefix(parts[0], "yield wait.forText('")
+			// Cut at the Position rather than at every comma: the position
+			// itself is "row, column", and the text may hold commas too.
+			head, position, ok := strings.Cut(line, ", new Position(")
+			if ok {
+				text := strings.TrimPrefix(head, "yield wait.forText('")
 				text = strings.TrimSuffix(text, "'")
-				position := strings.TrimPrefix(parts[1], "new Position(")
-				position = strings.TrimSuffix(position, ");")
+				position = strings.TrimSuffix(position, "));")
 				posParts := strings.Split(position, ",")
 				if len(posParts) == 2 {
 					row, errRow := strconv.Atoi(strings.TrimSpace(posParts[0]))
