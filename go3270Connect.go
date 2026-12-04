@@ -3402,6 +3402,49 @@ func monitorSystemUsage() {
 	}
 }
 
+// decodeLogEntries reads the stream of JSON log entries a run appends to its
+// log file. On a decoding error it returns the entries read before it, so a
+// caller can choose between showing what was readable and refusing outright.
+func decodeLogEntries(r io.Reader) ([]LogEntry, error) {
+	var entries []LogEntry
+	decoder := json.NewDecoder(r)
+	for {
+		var logEntry LogEntry
+		if err := decoder.Decode(&logEntry); err != nil {
+			if err == io.EOF {
+				return entries, nil
+			}
+			return entries, err
+		}
+		entries = append(entries, logEntry)
+	}
+}
+
+// readAllLogEntries gathers every run's log entries for the unfiltered console
+// views. One unreadable or corrupt file is warned about and skipped (keeping
+// whatever it held before the damage) rather than blanking the whole console.
+func readAllLogEntries() []LogEntry {
+	var all []LogEntry
+	logFiles, err := filepath.Glob(filepath.Join("logs", "logs_*.json"))
+	if err != nil {
+		return nil
+	}
+	for _, lf := range logFiles {
+		file, err := os.Open(lf)
+		if err != nil {
+			pterm.Warning.Printf("Log file %s opening failed: %v\n", lf, err)
+			continue
+		}
+		entries, err := decodeLogEntries(file)
+		file.Close()
+		if err != nil {
+			pterm.Warning.Println("Log entry decoding failed:", err)
+		}
+		all = append(all, entries...)
+	}
+	return all
+}
+
 func setupConsoleHandler() {
 	http.HandleFunc("/console", func(w http.ResponseWriter, r *http.Request) {
 		pidFilter := r.URL.Query().Get("pid")
@@ -3425,45 +3468,15 @@ func setupConsoleHandler() {
 				return
 			}
 			defer file.Close()
-			decoder := json.NewDecoder(file)
-			for {
-				var logEntry LogEntry
-				if err := decoder.Decode(&logEntry); err != nil {
-					if err == io.EOF {
-						break
-					}
-					pterm.Warning.Println("Log entry decoding failed:", err)
-					http.Error(w, "Error decoding log entry", http.StatusInternalServerError)
-					return
-				}
-				filtered = append(filtered, logEntry)
+			entries, err := decodeLogEntries(file)
+			if err != nil {
+				pterm.Warning.Println("Log entry decoding failed:", err)
+				http.Error(w, "Error decoding log entry", http.StatusInternalServerError)
+				return
 			}
+			filtered = entries
 		} else {
-			logFiles, err := filepath.Glob(filepath.Join("logs", "logs_*.json"))
-			if err == nil {
-				for _, lf := range logFiles {
-					file, err := os.Open(lf)
-					if err != nil {
-						pterm.Warning.Printf("Log file %s opening failed: %v\n", lf, err)
-						continue
-					}
-					func() {
-						defer file.Close()
-						decoder := json.NewDecoder(file)
-						for {
-							var logEntry LogEntry
-							if err := decoder.Decode(&logEntry); err != nil {
-								if err == io.EOF {
-									break
-								}
-								pterm.Warning.Println("Log entry decoding failed:", err)
-								break // Exit decoding loop on error
-							}
-							filtered = append(filtered, logEntry)
-						}
-					}()
-				}
-			}
+			filtered = readAllLogEntries()
 		}
 		sort.Slice(filtered, func(i, j int) bool {
 			return filtered[i].Timestamp.After(filtered[j].Timestamp)
@@ -3496,45 +3509,15 @@ func setupTerminalConsoleHandler() {
 				return
 			}
 			defer file.Close()
-			decoder := json.NewDecoder(file)
-			for {
-				var logEntry LogEntry
-				if err := decoder.Decode(&logEntry); err != nil {
-					if err == io.EOF {
-						break
-					}
-					pterm.Warning.Println("Log entry decoding failed:", err)
-					http.Error(w, "Error decoding log entry", http.StatusInternalServerError)
-					return
-				}
-				filtered = append(filtered, logEntry)
+			entries, err := decodeLogEntries(file)
+			if err != nil {
+				pterm.Warning.Println("Log entry decoding failed:", err)
+				http.Error(w, "Error decoding log entry", http.StatusInternalServerError)
+				return
 			}
+			filtered = entries
 		} else {
-			logFiles, err := filepath.Glob(filepath.Join("logs", "logs_*.json"))
-			if err == nil {
-				for _, lf := range logFiles {
-					file, err := os.Open(lf)
-					if err != nil {
-						pterm.Warning.Printf("Log file %s opening failed: %v\n", lf, err)
-						continue
-					}
-					func() {
-						defer file.Close()
-						decoder := json.NewDecoder(file)
-						for {
-							var logEntry LogEntry
-							if err := decoder.Decode(&logEntry); err != nil {
-								if err == io.EOF {
-									break
-								}
-								pterm.Warning.Println("Log entry decoding failed:", err)
-								break // Exit decoding loop on error
-							}
-							filtered = append(filtered, logEntry)
-						}
-					}()
-				}
-			}
+			filtered = readAllLogEntries()
 		}
 		sort.Slice(filtered, func(i, j int) bool {
 			return filtered[i].Timestamp.After(filtered[j].Timestamp)
