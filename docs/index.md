@@ -1,73 +1,90 @@
 ---
-seo_title: "3270Connect — replay IBM 3270 workflows at any scale"
+seo_title: "3270Connect — volume and performance testing for 3270 hosts"
 description: >-
-  3270Connect turns a recorded 3270 session into a repeatable JSON workflow:
-  run it headless in CI, fan it out across hundreds of workers, watch it
-  live.
+  Record a 3270 session once and replay it as a crowd: as many virtual users
+  as your hardware runs, with human think-time, staggered starts and a live
+  console.
 hide:
   - toc
+  - navigation
 ---
 
-<div class="hero" markdown>
-<div class="split" markdown>
+<div class="hero home-hero" markdown>
 <div markdown>
 
 <div class="hero-lockup">
 <p class="hero-mark"></p>
 </div>
 
-# Replay the mainframe at any scale
+# Record a 3270 session. Replay it as a crowd.
 
 <p class="lede" markdown>
-Turn a 3270 session into a JSON workflow, then replay it: once in CI, where the
-exit status is the result, or across many workers to see how the host holds up.
-A bundled sample host means you can try it without a mainframe.
+Simple volume and performance testing for mainframe applications. One recorded script becomes as many virtual users as your hardware will run, each pausing like a person and starting when you say. Free and open source.
 </p>
 
 <div class="hero-actions" markdown>
 [Quick start: about 5 minutes](quick-start.md){ .md-button .md-button--primary }
-[Installation](installation.md){ .md-button }
+[Load testing](load-testing.md){ .md-button }
 </div>
 
+</div>
+
+<div class="home-rig" role="img" aria-label="The operations console during a load run. Three panels are called out: the run dialog where the number of virtual users is set, the parsed workflow showing a ramp-up of four users every 0.8 seconds, and the live list of what each virtual user is doing.">
+<img class="home-rig-main" src="assets/dashboard/theme-phosphor.webp" alt="" width="1200" height="720">
+<span class="crop c-users"></span><span class="pin p-users">Set the number of virtual users</span>
+<span class="crop c-ramp"></span><span class="pin p-ramp">Ramp-up: 4 users every 0.8s</span>
+<span class="crop c-live"></span><span class="pin p-live">Where every virtual user is, live</span>
+</div>
+
+</div>
+
+## Three steps from a session to a load test
+
+<div class="home-steps" markdown>
+<div markdown>
+<span class="shot s-record" role="img" aria-label="A recorded workflow open in the console's workflow viewer"></span>
+
+### Record it once
+
+Click through the application in [3270Web](https://3270web.3270.io), or export what its AI exploration found. You get one [JSON script](workflow.md) you can read, review and commit.
 </div>
 <div markdown>
+<span class="shot s-crowd" role="img" aria-label="The run dialog: load test mode, concurrent workflows and runtime"></span>
 
-<div class="term">
-  <div class="term-head">
-    <span>sample host · one replay</span>
-    <span class="right">exit 0</span>
-  </div>
-  <pre class="term-body"><span class="sig">$</span> 3270connect -sampleWorkflow sample-workflow.json
-Created sample-workflow.json
-<span class="sig">$</span> 3270connect -config sample-workflow.json -headless
-<span class="sig">›</span> workflows started    1 launched
-<span class="sig">›</span> workflows completed  1 <span class="tag">all green</span>
-<span class="sig">›</span> workflows failed     0 none
-<span class="sig">›</span> <span class="cmt">summary saved to: logs/summary_10224.txt</span>
-<span class="sig">$</span> echo $?
-0</pre>
-</div>
+### Choose the crowd
 
+Drop the script into the [console](dashboard.md), set how many virtual users and for how long. Ramp-up and think-time come from the script.
 </div>
+<div markdown>
+<span class="shot s-watch" role="img" aria-label="The live screen flow: one row per virtual user with its current step"></span>
+
+### Watch every user
+
+See which screen each virtual user is on, where they stall, and the [latency](metrics.md) the host is giving them.
 </div>
 </div>
 
-## Start with one successful replay
+## Four settings make a realistic load
 
-1. **Install.** The [Docker lab](installation.md#the-lab) brings its own 3270
-   host; the [binary](installation.md#linux) runs the bundled sample host
-   itself.
-2. **Replay the sample workflow** with `-headless`. It types a name, presses
-   Enter and checks the reply.
-3. **Check the result.** `echo $?` prints `0`, and the summary under `logs/`
-   says one workflow completed.
+| What you control | Setting | What the host sees |
+|---|---|---|
+| **How many users** | `-concurrent 500` | That many sessions at once. No licence counts them; the runner and the host set the ceiling. |
+| **When they start** | `RampUpBatchSize`, `RampUpDelay` | Users arriving in waves, like a shift signing on, instead of all at the same instant. |
+| **How they pause** | `EveryStepDelay`, `EndOfTaskDelay` | A random think-time between keystrokes and a longer rest between tasks. |
+| **How long it runs** | `-runtime 600` | A steady load for ten minutes, with latency percentiles and throughput on the live console. |
 
-The [quick start](quick-start.md) has the exact commands for both routes, the
-output to expect, and what to do when it differs.
+[Load testing](load-testing.md) has the full run, and the limits to plan for.
+
+## Prove one replay first
+
+A load test is only as good as the script under it. Run the script once,
+headless, and let the exit status tell you it works: `0` for success, `4` for a
+failed check, `3` for an unreachable host. A bundled sample host means you can
+do this without a mainframe; the [quick start](quick-start.md) has the commands.
 
 ## What it does
 
-<div class="grid cards" markdown>
+<div class="grid cards two" markdown>
 
 -   :material-file-code: **Replay**
 
@@ -113,15 +130,6 @@ for AI clients, a [host compatibility profiler](host-profiler.md), and
 [accounts and sign-in](authentication.md) for a shared console. Recording a
 session and AI chat happen in [3270Web](https://3270web.3270.io), the sibling
 browser terminal.
-
-## The operations console
-
-<figure markdown>
-![The 3270Connect operations console showing run outcomes, latency charts and the process table](assets/dashboard/console-overview.webp){: .shot }
-<figcaption>The <a href="dashboard/">operations console</a>: live workflow
-metrics, latency percentiles, per-process controls and logs, served by the
-binary itself.</figcaption>
-</figure>
 
 ## See it work
 
