@@ -86,3 +86,21 @@ permission. Nothing here is offered as an endorsement. The x3270 authors have no
 involvement in 3270Connect and have not reviewed, approved or promoted it. Naming them
 above is a statement of what this software uses, which the licence requires, and
 our thanks for it.
+
+## Fonts (documentation site only)
+
+The documentation site under `docs/` self-hosts three fonts. None is part of
+the 3270Connect program. All three are licensed under the SIL Open Font
+License 1.1, which permits bundling and redistribution provided the licence
+travels with the font; each licence text sits beside the font files in
+`docs/assets/fonts/`.
+
+| Font | File | Licence text |
+|---|---|---|
+| **IBM 3270** (3270font, by Ricardo Banffy and contributors) — <https://github.com/rbanffy/3270font> | `3270-Regular.woff2` | `3270-LICENSE.txt` |
+| **Inter** (The Inter Project Authors) — <https://github.com/rsms/inter> | `inter-latin.woff2` | `Inter-OFL.txt` |
+| **JetBrains Mono** (The JetBrains Mono Project Authors) — <https://github.com/JetBrains/JetBrainsMono> | `jetbrains-mono-latin.woff2` | `JetBrainsMono-OFL.txt` |
+
+The fonts are used unmodified. Inter and JetBrains Mono are the latin subsets
+Google Fonts serves; they are self-hosted so the documentation makes no
+third-party request.

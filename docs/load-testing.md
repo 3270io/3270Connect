@@ -17,7 +17,7 @@ limits.
 
 Record a representative flow in
 [3270Web](https://3270web.3270.io/workflow/) or write JSON using
-[Workflow Actions](workflow.md). Add checks after navigation and at the final
+[Workflow steps](workflow.md). Add checks after navigation and at the final
 business result. Run one copy first:
 
 ```bash
@@ -25,10 +25,25 @@ business result. Run one copy first:
   -showConnectionErrors -workflowTimeout 60 -verboseFailures
 ```
 
-Read the summary in `logs/summary_<pid>.txt`. Confirm a completed workflow and
-zero failures, and inspect the final screen. The shell exit status alone is
-not a sufficient success assertion in the current CLI; the
-[GitHub Actions guide](github-actions.md) shows a saved-summary gate.
+It should exit `0`; `4` means a step failed and `3` that the host was not
+reached (see [exit status](basic-usage.md#exit-status)). Then inspect the final
+screen in the output file and the summary in `logs/summary_<pid>.txt`.
+
+## Rehearse on the lab
+
+Before aiming workers at a shared test system, rehearse the whole run against
+the [lab](installation.md#the-lab), whose sample host has no data behind it.
+From the `3270-lab/` directory the installer writes:
+
+```shell
+docker compose run --rm 3270connect \
+  -config workflow-sampleapp.json -headless \
+  -concurrent 8 -runtime 30
+```
+
+That checks your flags, the ramp-up and the end-of-run behaviour, and shows
+what the summary and the [console](dashboard.md) look like, before any of it
+touches a real host.
 
 ## Design the workload
 
@@ -59,9 +74,12 @@ For an initial two-worker, sixty-second exercise:
 ```
 
 The runtime controls when to stop scheduling; grace and workflow timeouts
-control in-flight work. Inspect the saved report after the run deadline. The
-operations dashboard may keep the process alive after concurrent work ends;
-close it with Ctrl+C once the report has been saved. Do not use an unconditional
+control in-flight work. The process exits once in-flight work has finished or
+been stopped and the summary is saved, with the same
+[exit status](basic-usage.md#exit-status) as a single run. `130` means
+workflows were still running when the grace period ran out and were stopped,
+so the totals do not cover every started transaction. Add `-keepDashboard` if
+you want the console to stay open afterwards. Do not use an unconditional
 process timeout as evidence that all transactions finished.
 
 For larger workloads, configure `RampUpBatchSize` and `RampUpDelay` in the
@@ -77,7 +95,7 @@ two-second interval:
 
 Merge these fields into your existing workflow, retaining its `Host`, `Port`
 and `Steps`. Increase concurrency in separate measured runs, with a reset or
-review of test data between them. Use [Basic Usage](basic-usage.md) for the
+review of test data between them. Use [Basic usage](basic-usage.md) for the
 complete configuration reference.
 
 ## Interpret the result

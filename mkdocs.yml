@@ -64,37 +64,42 @@ theme:
     scheme: '3270'
     primary: custom
     accent: custom
-  font:
-    text: "Inter"
-    code: "JetBrains Mono"
+  # Fonts are self-hosted from docs/assets/fonts (see 3270-theme.css), so
+  # Material must not add its Google Fonts request.
+  font: false
 
 nav:
-  - Home: index.md
-  - Installation: installation.md
-  - Basic Usage: basic-usage.md
-  - Practical Guides:
-      - GitHub Actions Regression Tests: github-actions.md
-      - Load Testing: load-testing.md
-  - Terminal UI: terminal-ui.md
-  - Web Dashboard: dashboard.md
-  - Accounts and Sign-In: authentication.md
-  - Administration: administration.md
-  - AI Chat Mode: ai-chat-mode.md
-  - Chaos Mode: chaos-mode.md
-  - Keyboard and Controls: keyboard-and-controls.md
-  - Workflow Actions: workflow.md
-  - Dynamic Field Injection: injection-config.md
-  - Advanced Features: advanced-features.md
-  - Metrics & Monitoring: metrics.md
-  - MCP Server: mcp.md
-  - Skills and Extensions: skills.md
-  - Host Compatibility Profiler: host-profiler.md
-  - Compatibility Profile Schema: compatibility-profile-schema.md
-  - Reference:
-      - Build Guide: BUILD.md
-      - Makefile Quick Reference: MAKEFILE_QUICKREF.md
-  - Acknowledgements: acknowledgements.md
-  - License: LICENSE.md
+  - Get started:
+      - Home: index.md
+      - Quick start: quick-start.md
+      - Installation: installation.md
+  - Guides:
+      - Basic usage: basic-usage.md
+      - CI with GitHub Actions: github-actions.md
+      - Load testing: load-testing.md
+      - Operations console: dashboard.md
+      - Terminal UI: terminal-ui.md
+      - Accounts and sign-in: authentication.md
+      - Administration: administration.md
+  - Workflows:
+      - Workflow steps: workflow.md
+      - Dynamic field injection: injection-config.md
+      - Host profiler: host-profiler.md
+      - Profile schema: compatibility-profile-schema.md
+  - Integrations:
+      - API mode and advanced features: advanced-features.md
+      - MCP server: mcp.md
+      - Skills and extensions: skills.md
+      - Metrics and monitoring: metrics.md
+      - In 3270Web:
+          - AI chat mode: ai-chat-mode.md
+          - Chaos mode: chaos-mode.md
+          - Keyboard and controls: keyboard-and-controls.md
+  - Project:
+      - Build guide: BUILD.md
+      - Makefile reference: MAKEFILE_QUICKREF.md
+      - Licence: LICENSE.md
+      - Acknowledgements: acknowledgements.md
 
 plugins:
   - search

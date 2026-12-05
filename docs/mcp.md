@@ -16,7 +16,7 @@ throughput and latency percentiles.
 It is the same binary. There is nothing extra to install.
 
 ```bash
-3270Connect mcp
+3270connect mcp
 ```
 
 ## Check it works first

@@ -65,7 +65,7 @@ ask it to. Add `-verbose` to see each emulator command as it is issued:
 
 This is the view to reach for when a step is failing and you need to know
 exactly which command the emulator sent and what came back. For failures only,
-`-verboseFailures` is quieter — see [Basic Usage](basic-usage.md).
+`-verboseFailures` is quieter — see [Basic usage](basic-usage.md).
 
 ### Concurrent runs
 

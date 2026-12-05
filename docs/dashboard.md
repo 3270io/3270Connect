@@ -41,7 +41,7 @@ configuration, tail logs and terminate processes without leaving the page.
 === "Dashboard only"
 
     ```bash
-    3270Connect -dashboard
+    3270connect -dashboard
     ```
 
     Then open <http://localhost:9200/dashboard>.
@@ -49,13 +49,13 @@ configuration, tail logs and terminate processes without leaving the page.
 === "Custom port"
 
     ```bash
-    3270Connect -dashboard -dashboardPort 8500
+    3270connect -dashboard -dashboardPort 8500
     ```
 
 === "Alongside a load test"
 
     ```bash
-    3270Connect -config workflow.json -concurrent 25 -runtime 600
+    3270connect -config workflow.json -concurrent 25 -runtime 600
     ```
 
     The dashboard starts automatically whenever `-concurrent` is greater than 1
@@ -323,7 +323,7 @@ options.
    `{{token}}` placeholders immediately before execution.
 
 **Start App** launches one of the bundled
-[sample 3270 applications](basic-usage.md#5-running-a-3270-sample-application-to-help-with-testing-the-workflow-features)
+[sample 3270 applications](basic-usage.md#sample-applications)
 on a port of your choosing, which is the quickest way to exercise a workflow
 without a real host.
 
@@ -596,7 +596,7 @@ else needs the page. `AUTH_MODE=local` adds accounts, and with them:
 
 ## Related pages
 
-- [Basic Usage](basic-usage.md) — the flags the dashboard's start dialog mirrors
+- [Basic usage](basic-usage.md) — the flags the dashboard's start dialog mirrors
 - [Accounts and Sign-In](authentication.md) — putting a sign-in on the console
 - [Administration](administration.md) — accounts, groups, tokens, runs and the audit trail
 - [Dynamic Field Injection](injection-config.md) — the optional injection config

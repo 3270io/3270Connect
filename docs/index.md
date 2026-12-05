@@ -14,20 +14,19 @@ hide:
 
 <div class="hero-lockup">
 <p class="hero-mark"></p>
-<span class="chip accent"><span class="dot live"></span> Open source · v2.0.0</span>
 </div>
 
-# Replay the mainframe <span class="grad">at any scale</span>
+# Replay the mainframe at any scale
 
 <p class="lede" markdown>
-Replay repetitive mainframe tasks, check regression workflows in CI, and measure your host under load. Start with a local sample lab — no mainframe needed. Export recordings from 3270Web or write a JSON workflow, then replay it with 3270Connect.
+Turn a 3270 session into a JSON workflow, then replay it: once in CI, where the
+exit status is the result, or across many workers to see how the host holds up.
+A bundled sample host means you can try it without a mainframe.
 </p>
 
 <div class="hero-actions" markdown>
-[Try the sample lab](installation.md#the-lab){ .md-button .md-button--primary }
-[Install for my host](installation.md){ .md-button }
-
-Free and open source. Runs locally. Docker is required for the sample lab. [Watch the demo](#see-it-work).
+[Quick start: about 5 minutes](quick-start.md){ .md-button .md-button--primary }
+[Installation](installation.md){ .md-button }
 </div>
 
 </div>
@@ -35,30 +34,94 @@ Free and open source. Runs locally. Docker is required for the sample lab. [Watc
 
 <div class="term">
   <div class="term-head">
-    <span class="dot live"></span>
-    <span>session · load run</span>
-    <span class="right">25 workers</span>
+    <span>sample host · one replay</span>
+    <span class="right">exit 0</span>
   </div>
-  <pre class="term-body"><span class="sig">$</span> 3270Connect -config workflow.json \
-    <span class="cmt">-concurrent 25 -runtime 60 -headless</span>
-<span class="sig">›</span> connect  mvs.example.com:992    <span class="tag">[ok]</span>
-<span class="sig">›</span> workers  25 spawned               <span class="tag info">[live]</span>
-<span class="sig">›</span> steps    FillString · PressEnter  <span class="tag">[ok]</span>
-<span class="sig">›</span> metrics  :9090/metrics scraped    <span class="tag info">[up]</span>
-<span class="sig">›</span> <span class="caret"></span></pre>
+  <pre class="term-body"><span class="sig">$</span> 3270connect -sampleWorkflow sample-workflow.json
+Created sample-workflow.json
+<span class="sig">$</span> 3270connect -config sample-workflow.json -headless
+<span class="sig">›</span> workflows started    1 launched
+<span class="sig">›</span> workflows completed  1 <span class="tag">all green</span>
+<span class="sig">›</span> workflows failed     0 none
+<span class="sig">›</span> <span class="cmt">summary saved to: logs/summary_10224.txt</span>
+<span class="sig">$</span> echo $?
+0</pre>
 </div>
 
 </div>
 </div>
-
-<div class="kpi-strip" markdown>
-<div class="kpi"><span class="k">Replay</span><span class="v">JSON</span><span class="n">Workflows you can review</span></div>
-<div class="kpi"><span class="k">Automation</span><span class="v">CI</span><span class="n">Exit status reflects the result</span></div>
-<div class="kpi"><span class="k">Host scale</span><span class="v">Load</span><span class="n">Configurable concurrency</span></div>
-<div class="kpi"><span class="k">Emulator</span><span class="v">Bundled</span><span class="n">No separate emulator install</span></div>
 </div>
 
+## Start with one successful replay
+
+1. **Install.** The [Docker lab](installation.md#the-lab) brings its own 3270
+   host; the [binary](installation.md#linux) runs the bundled sample host
+   itself.
+2. **Replay the sample workflow** with `-headless`. It types a name, presses
+   Enter and checks the reply.
+3. **Check the result.** `echo $?` prints `0`, and the summary under `logs/`
+   says one workflow completed.
+
+The [quick start](quick-start.md) has the exact commands for both routes, the
+output to expect, and what to do when it differs.
+
+## What it does
+
+<div class="grid cards" markdown>
+
+-   :material-file-code: **Replay**
+
+    ---
+
+    Describe a session once as JSON (connect, fill, press, check, capture,
+    disconnect) and replay it anywhere. The 3270 emulator ships inside the
+    binary.
+
+    [:octicons-arrow-right-24: Workflow steps](workflow.md)
+
+-   :material-source-branch-check: **Gate CI on it**
+
+    ---
+
+    Run headless on a CI runner. A failed check exits `4`, an unreachable
+    host `3`, success `0`, so the job fails when the transaction does.
+
+    [:octicons-arrow-right-24: CI with GitHub Actions](github-actions.md)
+
+-   :material-speedometer: **Load the host**
+
+    ---
+
+    Run the same workflow across concurrent workers for a fixed time, with
+    ramp-up, per-workflow timeouts and a grace period at the end.
+
+    [:octicons-arrow-right-24: Load testing](load-testing.md)
+
+-   :material-view-dashboard: **Observe runs**
+
+    ---
+
+    Watch runs in the operations console (latency percentiles, outcomes,
+    per-process controls, logs) or scrape the same numbers with Prometheus.
+
+    [:octicons-arrow-right-24: Operations console](dashboard.md)
+
 </div>
+
+Also built in: an [HTTP API](advanced-features.md), an [MCP server](mcp.md)
+for AI clients, a [host compatibility profiler](host-profiler.md), and
+[accounts and sign-in](authentication.md) for a shared console. Recording a
+session and AI chat happen in [3270Web](https://3270web.3270.io), the sibling
+browser terminal.
+
+## The operations console
+
+<figure markdown>
+![The 3270Connect operations console showing run outcomes, latency charts and the process table](assets/dashboard/console-overview.webp){: .shot }
+<figcaption>The <a href="dashboard/">operations console</a>: live workflow
+metrics, latency percentiles, per-process controls and logs, served by the
+binary itself.</figcaption>
+</figure>
 
 ## See it work
 
@@ -74,103 +137,26 @@ Free and open source. Runs locally. Docker is required for the sample lab. [Watc
   </figcaption>
 </figure>
 
-Shorter walk-throughs of one thing at a time:
+??? note "What happens in this video"
+    1. A workflow is uploaded in the console's start-process dialog and given
+       a load profile of eight workers.
+    2. The run appears in the process table.
+    3. The live screen flow shows the screens the workers pass through.
+    4. The latency and outcome charts fill in as workflows complete.
+    5. The log stream follows the run.
+    6. The console is switched through its four colour palettes.
 
-| Video | Where |
-|---|---|
-| Your first workflow — describe a session in JSON and replay it | [Basic Usage](basic-usage.md#your-first-workflow) |
-| Run it at scale — `-concurrent` and `-runtime` | [Basic Usage](basic-usage.md#running-it-at-scale) |
-| Call it over HTTP — one POST returns the screen | [Advanced Features](advanced-features.md#api-mode-in-practice) |
-| The operations console, end to end | [Web Dashboard](dashboard.md#a-tour-of-the-console) |
-| Sign-in and administration with `AUTH_MODE=local` | [Accounts and Sign-In](authentication.md#what-it-looks-like) |
-| Profile a host before you trust a workflow against it | [Host Compatibility Profiler](host-profiler.md#quick-start) |
-| Drive it from an AI client over MCP | [MCP Server](mcp.md#check-it-works-first) |
+    Recorded against the bundled sample host.
 
-## What it does
-
-<div class="grid cards" markdown>
-
--   :material-file-code: **Workflows as JSON**
-
-    ---
-
-    Describe a session once — connect, fill, press, assert, grab the screen, disconnect —
-    and run it anywhere. No scripting language to learn, no emulator to install.
-
-    [:octicons-arrow-right-24: Workflow actions](workflow.md)
-
--   :material-speedometer: **Concurrency & load testing**
-
-    ---
-
-    Run the same workflow across hundreds of parallel workers for a fixed duration, with
-    per-workflow timeouts, grace periods and a controlled shutdown.
-
-    [:octicons-arrow-right-24: Basic usage](basic-usage.md)
-
--   :material-view-dashboard: **Live operations console**
-
-    ---
-
-    Watch runs as they happen: latency percentiles, outcomes, per-process controls and
-    streaming logs — served straight from the binary, no external services.
-
-    [:octicons-arrow-right-24: Web dashboard](dashboard.md)
-
--   :material-account-key: **Accounts when you need them**
-
-    ---
-
-    One operator needs no sign-in and gets none. Share the port and `AUTH_MODE=local`
-    adds accounts, groups, per-account API tokens, single sign-on and an audit trail
-    of who aimed what at which host.
-
-    [:octicons-arrow-right-24: Accounts and sign-in](authentication.md)
-
--   :material-chart-line: **Prometheus metrics**
-
-    ---
-
-    Scrape `tn3270_connect_seconds`, `tn3270_step_seconds`, workflow outcomes and live
-    worker counts from `-promListen` and put mainframe runs on the same board as everything else.
-
-    [:octicons-arrow-right-24: Metrics & monitoring](metrics.md)
-
--   :material-robot-excited: **AI Chat mode**
-
-    ---
-
-    Drive a live session from 3270Web by typing plain English. The model reads the screen,
-    proposes field fills and key presses, and waits for your approval before acting.
-
-    [:octicons-arrow-right-24: AI Chat mode](ai-chat-mode.md)
-
--   :material-fingerprint: **Host compatibility profiler**
-
-    ---
-
-    Probe a host once with `-profile` and write a `CompatibilityProfile` JSON document that
-    diffs cleanly against 3270Web output across environments.
-
-    [:octicons-arrow-right-24: Host profiler](host-profiler.md)
-
-</div>
-
-## The operations console
-
-![The 3270Connect operations console](assets/dashboard/console-overview.webp){: .shot }
-
-<p style="text-align:center; font-size:0.72rem; opacity:0.75;">
-The <a href="dashboard/">web dashboard</a> — live workflow metrics, latency percentiles,
-per-process controls and log streaming, served straight from the binary.
-</p>
-
-## Start with one successful replay
-
-1. [Try the Docker lab](installation.md#the-lab) with its bundled host and workflow, or [install the binary](installation.md#linux).
-2. Open the console and choose **Try a sample replay**, or follow [the first CLI replay](basic-usage.md#your-first-successful-replay).
-3. Check the completed result and screen captures before creating a load test for your own host.
-
-[Try the sample lab](installation.md#the-lab){ .md-button .md-button--primary }
+??? note "More walk-throughs"
+    | Video | Where |
+    |---|---|
+    | Your first workflow: describe a session in JSON and replay it | [Basic usage](basic-usage.md#your-first-workflow) |
+    | Run it at scale with `-concurrent` and `-runtime` | [Basic usage](basic-usage.md#running-it-at-scale) |
+    | Call it over HTTP: one POST returns the screen | [API mode](advanced-features.md#api-mode-in-practice) |
+    | The operations console, end to end | [Operations console](dashboard.md#a-tour-of-the-console) |
+    | Sign-in and administration with `AUTH_MODE=local` | [Accounts and sign-in](authentication.md#what-it-looks-like) |
+    | Profile a host before you trust a workflow against it | [Host profiler](host-profiler.md#quick-start) |
+    | Drive it from an AI client over MCP | [MCP server](mcp.md#check-it-works-first) |
 
 [Platform support and prerequisites](installation.md) · [Source and licence](https://github.com/3270io/3270Connect)
