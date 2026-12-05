@@ -142,17 +142,12 @@ recorded. See [Accounts and Sign-In](authentication.md#api-tokens).
 - `-api`: Run `3270Connect` as an API.
 - `-api-port`: Specifies the port for the API (default is 8080).
 
-To run `3270Connect` in API mode, use the following command:
-
-```bash
-docker run --rm -p 8080:8080 ghcr.io/3270io/3270connect:latest -api -api-port 8080
-```
-
 The listener binds to `localhost` inside the container by default, which a
-published port cannot reach — add `-e API_BIND=0.0.0.0` to expose it:
+published port cannot reach, so set `API_BIND=0.0.0.0` in the container and
+decide the real exposure with the port mapping, here loopback only:
 
 ```bash
-docker run --rm -p 8080:8080 -e API_BIND=0.0.0.0 \
+docker run --rm -p 127.0.0.1:8080:8080 -e API_BIND=0.0.0.0 \
   ghcr.io/3270io/3270connect:latest -api -api-port 8080
 ```
 

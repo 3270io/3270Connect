@@ -147,7 +147,7 @@ Everything on this page is also a console command, which is usually easier
 inside a container:
 
 ```bash
-docker compose exec 3270connect /app/3270Connect token add alice "nightly soak"
+docker compose exec 3270connect /usr/local/bin/3270Connect token add alice "nightly soak"
 ```
 
 See [API tokens](authentication.md#api-tokens) for what a token reaches and how

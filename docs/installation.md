@@ -9,20 +9,32 @@ description: >-
 
 # Installation
 
+- **Evaluating it?** Start with [the lab](#the-lab): a sample 3270 host, a
+  browser terminal and the console, in Docker.
+- **One machine, your own host?** Install [the binary](#linux).
+- **A shared server?** Run [the container](#docker) or a [Compose](#compose)
+  stack, and read the sign-in warning below first.
+
+Commands on this site assume the binary is on your `PATH` as `3270connect`,
+the name the installer gives it. The Windows download is `3270Connect.exe`;
+inside the container image the program is `/usr/local/bin/3270Connect`.
+
 ## One command
 
 ```shell
 curl -fsSL https://3270connect.3270.io/install.sh | bash
 ```
 
-The installer asks how you want it and gets out of the way. Four doors:
+[Read the script first](https://3270connect.3270.io/install.sh) if you would
+rather, or add `-s -- --dry-run` to see what it would do without changing
+anything. It asks which method you want:
 
-| | | |
+| Method | What you get | Notes |
 |---|---|---|
-| **Binary** | a single file on your PATH | s3270 is bundled — nothing else to install |
-| **Docker** | one container, the operations console | `ghcr.io/3270io/3270connect` |
-| **Compose** | a stack you can edit and re-`up` | writes `./3270connect/docker-compose.yml` |
-| **Lab** | the console, a browser terminal and a 3270 host to aim at | three containers, no mainframe required |
+| **Binary** | A single file on your `PATH` | s3270 is bundled; nothing else to install |
+| **Docker** | One container running the operations console | `ghcr.io/3270io/3270connect` |
+| **Compose** | A stack you can edit and re-`up` | Writes `./3270connect/docker-compose.yml` |
+| **Lab** | The console, a browser terminal and a 3270 host to aim at | Three containers, no mainframe required |
 
 Skip the questions by naming the method:
 
@@ -30,23 +42,25 @@ Skip the questions by naming the method:
 curl -fsSL https://3270connect.3270.io/install.sh | bash -s -- --method lab --yes
 ```
 
-| Option | Default | Purpose |
-|---|---|---|
-| `--method` | ask | `binary`, `docker`, `compose` or `lab` |
-| `--version` | `latest` | A release tag, e.g. `v2.0` |
-| `--port` | `9200` | Host port for the console |
-| `--bind` | `127.0.0.1` | Host interface to publish on |
-| `--dir` | `./3270connect` | Compose project directory (`./3270-lab` for the lab) |
-| `--system` / `--user` | user | Binary install to `/usr/local/bin` or `~/.local/bin` |
-| `--dry-run` | off | Print what would happen, change nothing |
-| `--yes` | off | Accept every prompt |
+??? note "All installer options"
+    | Option | Default | Purpose |
+    |---|---|---|
+    | `--method` | ask | `binary`, `docker`, `compose` or `lab` |
+    | `--version` | `latest` | A release tag, e.g. `v2.0` |
+    | `--port` | `9200` | Host port for the console |
+    | `--bind` | `127.0.0.1` | Host interface to publish on |
+    | `--dir` | `./3270connect` | Compose project directory (`./3270-lab` for the lab) |
+    | `--system` / `--user` | user | Binary install to `/usr/local/bin` or `~/.local/bin` |
+    | `--dry-run` | off | Print what would happen, change nothing |
+    | `--yes` | off | Accept every prompt |
 
-Re-running the installer updates an install that is already here rather than
-replacing it: the port it is published on, the version it is pinned to and the
-data folder holding its run history are all carried forward unless you pass
-something different. It finds that install through Docker, not through the
-directory you happen to be standing in, so running the one-line command a
-second time from somewhere else does not strand the first one.
+    Re-running the installer updates an install that is already here rather
+    than replacing it: the port it is published on, the version it is pinned
+    to and the data folder holding its run history are all carried forward
+    unless you pass something different. It finds that install through
+    Docker, not through the directory you happen to be standing in, so running
+    the one-line command a second time from somewhere else does not strand the
+    first one.
 
 !!! warning "The console has no sign-in until you turn one on"
     Out of the box its start-process dialog launches a load run — against any
@@ -76,6 +90,10 @@ second time from somewhere else does not strand the first one.
 
 ## The lab
 
+Needs Docker with Compose. Pulls two images: `ghcr.io/3270io/3270connect` and
+`ghcr.io/3270io/3270web`, which runs twice, once as the host and once as the
+terminal.
+
 The question after installing an automation tool is always "against what?".
 The lab answers it: a TN3270 host, a browser terminal to explore it by hand,
 and the console to replay what you did there.
@@ -101,6 +119,9 @@ The stack ships with a workflow already aimed at it:
 cd 3270-lab
 docker compose run --rm 3270connect -config workflow-sampleapp.json -headless
 ```
+
+The [quick start](quick-start.md) shows the output to expect and what to check
+when it differs.
 
 The same three services are checked into both repositories as
 `docker-compose.lab.yml`, if you would rather start from a file you can read
@@ -146,7 +167,7 @@ flags as its command, so one image covers both.
 === "A sample host"
 
     ```shell
-    docker run --rm -p 3270:3270 \
+    docker run --rm -p 127.0.0.1:3270:3270 \
       ghcr.io/3270io/3270connect:latest -runApp 1 -runApp-port 3270
     ```
 
@@ -203,15 +224,17 @@ chmod +x 3270Connect_linux
 sudo mv 3270Connect_linux /usr/local/bin/3270connect
 ```
 
-The binary is self-contained: s3270 travels inside it and is written to the
-temporary directory the first time a workflow connects. Run history goes to
-`~/.config/3270Connect/`, which is where the console reads it from.
+The binary is self-contained: s3270 travels inside it and is unpacked to
+`~/.cache/3270Connect/emulator/` the first time a workflow connects (the
+user cache directory; `%LocalAppData%\3270Connect\emulator` on Windows). Run
+history goes to `~/.config/3270Connect/`, which is where the console reads it
+from.
 
 ```shell
-3270connect -dashboard                       # the console on :9200
-3270connect -sampleWorkflow sample-workflow.json  # create the example
-3270connect -config sample-workflow.json -headless # replay after starting the sample host
-3270connect -runApp 1 -runApp-port 3270      # a 3270 host to aim at
+3270connect -sampleWorkflow sample-workflow.json   # create the example
+3270connect -runApp 1 -runApp-port 3270            # a 3270 host to aim at (second terminal)
+3270connect -config sample-workflow.json -headless # replay it
+3270connect -dashboard                             # the console on :9200
 ```
 
 ## Windows

@@ -186,7 +186,7 @@ every other process on the machine and recorded in shell history.
 Inside a container:
 
 ```bash
-docker compose exec 3270connect /app/3270Connect user add alice
+docker compose exec 3270connect /usr/local/bin/3270Connect user add alice
 ```
 
 One difference from the web interface: a running server does not see the file

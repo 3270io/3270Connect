@@ -50,7 +50,7 @@ Save this as `tests/3270/workflow.json`:
 This uses the first bundled 3270Connect sample application and the same title
 assertion as the repository's sample workflow. A real regression test should
 also check the business result, not merely that a login page appeared. See
-[Workflow Actions](workflow.md) for field coordinates and assertions.
+[Workflow steps](workflow.md) for field coordinates and assertions.
 
 ## 2. Add the workflow
 
@@ -103,18 +103,6 @@ jobs:
             --user "$(id -u):$(id -g)" -v "$work:/data" \
             "$CONNECT_IMAGE" -config workflow.json -headless \
             -showConnectionErrors -workflowTimeout 60 -verboseFailures
-          python3 - "$work" <<'PY'
-          import pathlib, re, sys
-          summaries = list(pathlib.Path(sys.argv[1]).glob("logs/summary_*.txt"))
-          if len(summaries) != 1:
-              raise SystemExit("Expected exactly one saved run summary")
-          report = summaries[0].read_text()
-          print(report)
-          for label, expected in [("Started", 1), ("Completed", 1), ("Failed", 0)]:
-              match = re.search(rf"^Total Workflows {label}: (\d+)$", report, re.M)
-              if not match or int(match[1]) != expected:
-                  raise SystemExit(f"Unexpected workflow total: {label}")
-          PY
       - name: Retain sample diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -124,17 +112,18 @@ jobs:
           retention-days: 7
 ```
 
-The saved summary gate matters: the current CLI can finish a failed workflow
-without returning a failing process exit status. A missing summary, no completed
-workflow, or a nonzero failure count must fail the check. The parser deliberately
-fails if the report format changes; review it when upgrading the pinned image.
+The exit status is the gate. `docker run` passes on the workflow's status, and
+`set -e` fails the step on anything but `0`: `4` when a check fails, `3` when
+the host cannot be reached (the full table is under
+[exit status](basic-usage.md#exit-status)). The saved summary and screens are
+kept as an artifact for diagnosis, not parsed.
 
 ## 3. Prove the check can fail
 
 Run the sample successfully, then temporarily change the expected title to an
-incorrect value. The job must fail and the saved report should identify the
-failed check. Restore the expected value and confirm it passes again. This is a
-stronger CI check than treating a completed process as a completed transaction.
+incorrect value. The step must fail with exit status 4, and the `ERROR:` line
+under the run summary names the check, the text it expected and the text it
+found. Restore the expected value and confirm it passes again.
 
 ## Use your test mainframe
 
@@ -142,7 +131,7 @@ Replace the sample host with a reachable test-system address and use a reviewed
 recording. Choose a self-hosted runner with an approved route to private hosts;
 a hosted runner does not automatically reach your internal TN3270 service.
 Keep host TLS validation enabled and configure the terminal model/code page to
-match the test system. See [Basic Usage](basic-usage.md).
+match the test system. See [Basic usage](basic-usage.md).
 
 Keep credentials outside committed recordings. Use reviewed runtime
 [field injection](injection-config.md) or the documented one-time token

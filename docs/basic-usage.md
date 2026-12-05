@@ -6,7 +6,7 @@ description: >-
   command to run it.
 ---
 
-# Basic Usage
+# Basic usage
 
 ## Your first successful replay
 
@@ -28,30 +28,80 @@ Replay once, without opening an emulator window:
 3270connect -config sample-workflow.json -headless
 ```
 
-The workflow enters a name, checks the confirmation and saves terminal captures to `sample-output-3270.html`. A completed replay exits with status 0. The separate Docker lab ships its own `workflow-sampleapp.json`; use that file with its `sampleapps` host rather than this local example.
+The workflow enters a name, checks the confirmation and saves terminal captures to `sample-output-3270.html`. A completed replay exits with status 0. The separate Docker lab ships its own `workflow-sampleapp.json`; use that file with its `sampleapps` host rather than this local example. The [quick start](quick-start.md) shows the output to expect.
 
 For your own host, export a recorded workflow from [3270Web](https://3270web.3270.io/chaos-mode/) and upload it in the console or pass it with `-config`. Recording runs in 3270Web, a separate application; 3270Connect replays the exported JSON.
 
-## CLI outcomes and load tests
+## Exit status
+
+A workflow run, single or concurrent, ends with an exit status that reflects
+the result, so a CI job can gate on the command itself:
+
+| Exit status | Meaning |
+| --- | --- |
+| 0 | Every workflow completed |
+| 1 | Startup failure, such as a misconfigured `AUTH_MODE` |
+| 2 | Configuration or usage error |
+| 3 | At least one workflow could not reach the host |
+| 4 | At least one workflow failed a step, such as a `CheckValue` |
+| 130 | Interrupted, or a load run that had to stop workflows still in flight when its grace period ran out |
+
+When a run has both, a connection failure (3) takes precedence over a step
+failure (4). The same summary is saved to `logs/summary_<pid>.txt` for the
+record, but there is no need to parse it to decide pass or fail.
+
+A finite load test exits after cleanup and the summary, like a single run:
 
 ```bash
 3270connect -config sample-workflow.json -headless -concurrent 5 -runtime 60
 ```
 
-Finite load tests exit after cleanup and the summary. Add `-keepDashboard` only when you want an interactive console to remain open. `-plain` selects plain logs and skips interactive shutdown prompts; redirected output does this automatically. `-headless` selects s3270 and does not mute logging.
+In an interactive terminal it also serves the console while it runs; add
+`-keepDashboard` to keep the console open after the run instead of exiting.
+`-plain` selects plain logs and skips interactive shutdown prompts; redirected
+output does this automatically. `-headless` selects s3270 and does not mute
+logging.
 
-| Exit status | Meaning |
-| --- | --- |
-| 0 | Successful replay |
-| 1 | Startup failure |
-| 2 | Configuration or usage error |
-| 3 | Host connection failure |
-| 4 | Workflow assertion/action failure |
-| 130 | Interrupted or forced shutdown |
+## Command-line flags
 
-Use `3270connect -help` for tasks and `3270connect -help-all` for the full flag reference.
+The ones most runs use. `3270connect -help` lists tasks and
+`3270connect -help-all` prints every flag.
 
-### Injecting a runtime RSA token
+| Flag | Default | Environment | Meaning |
+| --- | --- | --- | --- |
+| `-config` | `workflow.json` | | Workflow file to run |
+| `-headless` | off | | Drive s3270 instead of opening an x3270 window. Needed without an X display |
+| `-concurrent` | `1` | | Workers running the workflow in parallel |
+| `-runtime` | `0` | | Seconds to keep starting workflows. Above 0, or with `-concurrent` above 1, the run is a load test |
+| `-workflowTimeout` | `0` (off) | | Hard limit in seconds for each workflow |
+| `-gracePeriod` | `30` | | Seconds to wait for in-flight workflows after `-runtime`. Overrides the workflow's `GracePeriod` |
+| `-autoShutdown` | `10` | | Countdown in seconds before shutdown is chosen when the grace period runs out. Overrides `AutoShutdownTimeout` |
+| `-injectionConfig` | | | [Injection file](injection-config.md) supplying per-worker values |
+| `-token` | | | Value substituted for `{{token}}` |
+| `-codePage` | emulator default | | Host EBCDIC code page. Overrides `CodePage` |
+| `-model` | `3279-2` | | Device model: `2`, `3`, `4`, `5` or the full `3278-4` / `3279-4` form. Overrides `Model` |
+| `-oversize` | | | Screen larger than the model, as `<cols>x<rows>`. Overrides `Oversize` |
+| `-luName` | | | Logical unit to request. Overrides `LUName` |
+| `-tls`, `-tlsSkipVerify` | off | | Connect over TLS; skip certificate validation. Override `TLS`, `TLSSkipVerify` |
+| `-verbose` | off | | Log every step |
+| `-verboseFailures` | off | | Log failing steps only |
+| `-verboseScreenCaptureFailures` | off | | With `-verboseFailures`, save the screen on a failure (at most 5) |
+| `-showConnectionErrors` | off | | Report connection failures as they happen |
+| `-plain` | off | `NO_COLOR` | Plain logs, no interactive prompts. Automatic when output is redirected |
+| `-dashboard` | off | | Serve the operations console only; run no workflow |
+| `-dashboardPort` | `9200` | | Console port |
+| `-dashboardBind` | `localhost` | `DASHBOARD_BIND` | Console interface; `all` for every interface |
+| `-keepDashboard` | off | | Keep the console open after a run, in an interactive terminal |
+| `-api` | off | | Serve the [HTTP workflow API](advanced-features.md) |
+| `-api-port` | `8080` | | API port |
+| `-api-bind` | `localhost` | `API_BIND` | API interface; `all` for every interface |
+| `-promListen` | | | Address for Prometheus `/metrics`, e.g. `127.0.0.1:9091` |
+| `-runApp`, `-runApp-port` | port `3270` | | Start sample host `1` or `2` on a port |
+| `-sampleWorkflow` | | | Write a runnable example workflow to a new file |
+| `-startPort` | `5000` | | First local port for the emulator's script connections |
+| `-profile` | off | | Run the [host profiler](host-profiler.md) instead of a workflow |
+
+## Injecting a runtime RSA token
 
 Workflows can reference a transient RSA token by placing `{{token}}` in any `Text` field. Supply the token when launching 3270Connect:
 
@@ -61,9 +111,9 @@ Workflows can reference a transient RSA token by placing `{{token}}` in any `Tex
 
 The placeholder will be substituted immediately before each step runs, ensuring the token is never stored in the workflow file.
 
-## Running Workflows
+## Running workflows
 
-### Single Workflow
+### Single workflow
 
 To run a single workflow, create a JSON configuration file that describes the workflow steps. Here's an example configuration file:
 
@@ -130,7 +180,7 @@ In this example, an `EveryStepDelay` range keeps the steps paced, the `StepDelay
 You can customize the WaitForField behavior using the object format:
 
 ```json
-  "WaitForField": { "Delay": 2, "Retries": 5 }
+{ "WaitForField": { "Delay": 2, "Retries": 5 } }
 ```
 
 This example uses a 2-second delay per retry and allows up to 5 retries. If you disable the global setting (`"WaitForField": false`), you can still add an explicit step where you need it:
@@ -141,7 +191,7 @@ This example uses a 2-second delay per retry and allows up to 5 retries. If you 
 
 Place it after `Connect` or after navigation steps (e.g., `PressEnter`) when the host is slow to render the next screen.
 
-### Concurrent Workflows
+### Concurrent workflows
 
 You can run multiple workflows concurrently by specifying the `-concurrent` and `-runtime` flags:
 
@@ -162,7 +212,7 @@ When `-injectionConfig` is also used, injection entries are locked per active wo
 
 ## Configuration
 
-### Headless Mode
+### Headless mode
 
 `-headless` drives the session with `s3270` instead of opening an `x3270`
 window. Without it a run needs an X display, so this is the flag for a CI
@@ -176,7 +226,7 @@ It does not quiet the terminal: the header, the live stats and the run report
 all still print, which is what ends up in a CI log. There is no flag that turns
 that output off — `-verbose` and `-verboseFailures` below only add to it.
 
-### Verbose Mode
+### Verbose mode
 
 To enable verbose mode for detailed output, use the `-verbose` flag.
 
@@ -228,18 +278,17 @@ The `WaitForField` configuration controls whether the workflow waits for the ter
 
 **Usage examples:**
 
-```json
-// Use defaults
-"WaitForField": true
-"WaitForField": { "Delay": 2, "Retries": 15 }
-"WaitForField": false
-```
+| Value | Effect |
+| --- | --- |
+| `"WaitForField": true` | Wait before every step, with the defaults (1 s, 10 retries) |
+| `"WaitForField": { "Delay": 2, "Retries": 15 }` | Wait before every step, 2 s per retry, up to 15 retries |
+| `"WaitForField": false` | No automatic wait; add `WaitForField` steps where needed |
 
 **Per-step override:** You can also add an explicit `WaitForField` step wherever you need an extra wait (e.g., after `PressEnter`). Use the `Delay` parameter in the step to override the timeout for that specific wait.
 
 ### Workflow timeout
 
-- `-workflowTimeout`: Hard timeout (seconds) applied to each workflow run. Default 120; set to `0` to disable. When the timeout is hit, the workflow stops without counting as a connect failure.
+- `-workflowTimeout`: Hard timeout (seconds) applied to each workflow run. Off by default (`0`). When the timeout is hit, the workflow stops without counting as a connect failure.
 
 ### Grace period and auto-shutdown
 
@@ -248,16 +297,18 @@ When a concurrent run reaches its `-runtime` deadline, any workflows that are st
 - `-gracePeriod <seconds>`: How long to wait for in-flight workflows after the runtime deadline. Default is **30 seconds**. Set a higher value if your workflows are long-running and you want to give them more time to complete naturally.
 - `-autoShutdown <seconds>`: If workflows are still running when the grace period expires, 3270Connect prompts with *"Continue waiting? (y/N)"* and begins a countdown. This setting controls the length of that countdown before shutdown is automatically selected. Default is **10 seconds**.
 
-Both values can also be set in the workflow JSON file (see [Workflow Configuration](workflow.md#grace-period-settings)) so they travel with the workflow definition rather than being passed on the command line every time. The CLI flags take precedence over the JSON values.
+Both values can also be set in the workflow JSON file (see [Workflow steps](workflow.md#grace-period-settings)) so they travel with the workflow definition rather than being passed on the command line every time. The CLI flags take precedence over the JSON values.
 
 ```bash
 # Wait up to 60s for in-flight workflows, with a 20s prompt countdown
 3270connect -config workflow.json -concurrent 10 -runtime 120 -gracePeriod 60 -autoShutdown 20
 ```
 
-### startPort Flag
+### Script ports (`-startPort`)
 
-The -startPort flag allows you to specify the starting port for the sample application. This help to prevent port usage conflicts when running 3270Connect multiple times on the same machine.
+Each worker talks to its emulator over a local script port, counting up from
+`-startPort` (default 5000). Give each 3270Connect process its own range to
+prevent port conflicts when you run several on the same machine.
 
 Use it as follows:
 
@@ -265,7 +316,7 @@ Use it as follows:
 3270connect -config workflow.json -startPort 5000
 ```
 
-### Host Code Page and Character Set
+### Host code page and character set
 
 Mainframe sessions exchange data in EBCDIC, and the correct national code page (also called the host character set) must be selected so that accented and language-specific characters render correctly. For example, Finnish/Swedish hosts commonly use code page **cp278**.
 
@@ -343,43 +394,9 @@ Common SBCS code pages (with aliases) supported by the bundled emulator:
 
 You can supply the canonical name (`cp278`), an alias (`finnish`), or the bare number (`278`). Run `s3270 -v` to print the full list of code pages compiled into the emulator. If an unrecognized code page is supplied, the emulator logs a warning and falls back to its default, so connectivity is not interrupted.
 
-## Examples
+## Sample applications
 
-Let's explore some common use cases with examples:
-
-### 1. Running a Basic Workflow
-
-Run a basic workflow defined in "workflow.json":
-
-```bash
-3270connect -config workflow.json
-```
-
-### 2. Running Multiple Workflows Concurrently
-
-Run two workflows concurrently for 60 seconds:
-
-```bash
-3270connect -config workflow.json -concurrent 2 -runtime 60
-```
-
-### 3. Running in Headless Mode
-
-Run a workflow in headless mode:
-
-```bash
-3270connect -config workflow.json -headless
-```
-
-### 4. Using the API Mode
-
-Run `3270Connect` in API mode and interact with it using HTTP requests.
-
-- [API Mode](advanced-features.md): Discover how to run 3270Connect as an API server for advanced automation.
-
-### 5. Running a 3270 sample application to help with testing the workflow features
-
-As well as performing workflows on a 3270 running instance, 3270Connect can emulate a 3270 sample application using the [github.com/racingmars/go3270](https://github.com/racingmars/go3270) framework. Full credit go to `racingmars` for this great open source repo.
+As well as running workflows against a real host, 3270Connect can serve a sample 3270 application, built with the [github.com/racingmars/go3270](https://github.com/racingmars/go3270) framework. Full credit goes to `racingmars` for this open source library.
 
 !!! note
 
@@ -394,17 +411,13 @@ Run a test 3270 sample application to assist with testing 3270Connect workflow f
     - [2] Dynamic RSS Reader
 
 ```bash
-3270connect -runApp
-```
-or
-```bash
-3270connect -runApp [number]
+3270connect -runApp 1 -runApp-port 3270
 ```
 
-Once running and listening on port 3270, run a separate 3270 Connect to run a workflow against the sample 3270 application. The "workflow.json" provided with the root folder of the repo works with the sample application.
+Once it is listening, run a workflow against it from a second 3270Connect process. The workflow `-sampleWorkflow` writes, and `workflow.json` in the repository root, both work with sample application 1.
 
 
-## Docker Usage
+## Docker usage
 
 The published image is `ghcr.io/3270io/3270connect`, rebuilt from `main` by CI.
 It is `linux/amd64` only: the `s3270` the emulator drives is embedded in the
@@ -447,16 +460,17 @@ with `"OutputFilePath": "out/screens.html"` in the workflow.
 ### The console
 
 The console is what the image runs when you give it no other flags. It listens
-on 9200:
+on 9200, published here on loopback only because it has no sign-in until you
+[turn one on](authentication.md):
 
 ```bash
-docker run --rm -p 9200:9200 ghcr.io/3270io/3270connect:latest
+docker run --rm -p 127.0.0.1:9200:9200 ghcr.io/3270io/3270connect:latest
 ```
 
 Keep runs across a container replacement by naming a volume for `/data`:
 
 ```bash
-docker run --rm -p 9200:9200 -v 3270connect-data:/data ghcr.io/3270io/3270connect:latest
+docker run --rm -p 127.0.0.1:9200:9200 -v 3270connect-data:/data ghcr.io/3270io/3270connect:latest
 ```
 
 ### Other modes
@@ -473,11 +487,12 @@ docker run --rm -v "$PWD/workflow.json":/data/workflow.json \
 docker run --rm -v "$PWD/workflow.json":/data/workflow.json \
   ghcr.io/3270io/3270connect:latest -config workflow.json -headless -concurrent 2 -runtime 60
 
-# the API listener
-docker run --rm -p 8080:8080 ghcr.io/3270io/3270connect:latest -api -api-port 8080
+# the API listener (API_BIND because it binds localhost inside the container)
+docker run --rm -p 127.0.0.1:8080:8080 -e API_BIND=0.0.0.0 \
+  ghcr.io/3270io/3270connect:latest -api -api-port 8080
 
 # a bundled sample 3270 application
-docker run --rm -p 3270:3270 ghcr.io/3270io/3270connect:latest -runApp 1 -runApp-port 3270
+docker run --rm -p 127.0.0.1:3270:3270 ghcr.io/3270io/3270connect:latest -runApp 1 -runApp-port 3270
 ```
 
 Add `-e DASHBOARD_BIND=0.0.0.0` only if you override it; the image already sets
@@ -528,12 +543,6 @@ docker build -f Dockerfile.windows -t 3270connect .
     up in batches, the live stats row, and what happens at the deadline.
   </figcaption>
 </figure>
-
-## Conclusion
-
-The `3270Connect` command-line utility offers a flexible way to automate interactions with terminal emulators. Whether you need to connect to hosts, manipulate screens, or run multiple workflows concurrently, `3270Connect` has you covered. Explore its features, experiment with different workflows, and streamline your terminal automation tasks.
-
-That's it! You're now ready to use `3270Connect` for your terminal automation needs, including the API mode for more advanced automation scenarios.
 
 ## Put the workflow to work
 

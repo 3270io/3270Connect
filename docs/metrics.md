@@ -19,7 +19,7 @@ Use the `-promListen` flag with any `host:port` address. Disabled when
 empty (the default).
 
 ```bash
-3270Connect -config workflow.json -concurrent 10 -runtime 300 -promListen :9091
+3270connect -config workflow.json -concurrent 10 -runtime 300 -promListen :9091
 ```
 
 Once running, the metrics endpoint is available at:

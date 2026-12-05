@@ -6,27 +6,52 @@ description: >-
   that validates them.
 ---
 
-# Workflow Steps Documentation
+# Workflow steps
 
-This page provides an overview of the various workflow steps available in the 3270Connect application. Each step represents an individual action taken on the terminal during a workflow execution.
+A workflow is a JSON file: a host to connect to and an ordered list of
+`Steps`. Each step has a `Type` and, depending on the type, `Coordinates` and
+`Text`. `Coordinates` is `{ "Row", "Column", "Length" }`, counted from 1: the
+top-left cell is row 1, column 1.
+
+| Step | Fields | What it does |
+|---|---|---|
+| `Connect` | | Opens the session. Normally the first step |
+| `FillString` | `Coordinates` (`Row`, `Column`), `Text` | Types `Text` into the field at that position |
+| `CheckValue` | `Coordinates` (`Row`, `Column`, `Length`), `Text` | Fails the workflow unless the `Length` characters there match `Text` |
+| `PressEnter` | | Sends Enter |
+| `PressTab` | | Sends Tab |
+| `PressPF1` … `PressPF24` | | Sends a PF key |
+| `PressPA1` … `PressPA3` | | Sends a PA key. PA1 interrupts a running transaction |
+| `PressClear` | | Clears the screen and sends the Clear AID |
+| `PressReset` | | Resets an error-locked keyboard |
+| `PressHome`, `PressBackTab`, `PressNewline` | | Moves to the first field, the previous field, or the first field on the next line |
+| `PressEraseEOF`, `PressEraseInput` | | Erases to the end of the field, or every unprotected field |
+| `PressSysReq`, `PressAttn` | | Sends SysReq (to the SSCP) or Attn (the TN3270E interrupt) |
+| `WaitForField` | `Delay` (optional) | Waits for the keyboard to unlock, up to `Delay` seconds per retry |
+| `StepDelay` | `StepDelay` (`Min`, `Max`) | Pauses for a random time in that range, in seconds |
+| `AsciiScreenGrab` | | Appends the current screen to `OutputFilePath` |
+| `InitializeOutput` | | Re-initialises the output file. Rarely needed |
+| `Disconnect` | | Closes the session. Normally the last step |
+
+A [complete example](#a-complete-workflow) is at the end of this page.
 
 This page and the validator are the authority on the format. An AI client can
 read the same thing programmatically through the [MCP Server](mcp.md)'s
 `describe_workflow_schema` tool, and check a document with `validate_workflow`
 before running it.
 
-## Connection Settings
+## Connection settings
 
 These top-level properties configure the terminal connection for the whole workflow:
 
 - **Host** (string): Hostname or IP address of the TN3270 host.
-- **Port** (int): TCP port of the TN3270 host.
-- **CodePage** (string, optional): Host EBCDIC code page / character set for the session, for example `cp037`, `cp285`, or `cp278`/`finnish`. When set, it is passed to the embedded x3270/s3270 emulator via its `-codepage` option so that national and language-specific characters render correctly. The `-codePage` CLI flag overrides this value. Leave it unset to use the emulator default. See [Host Code Page and Character Set](basic-usage.md#host-code-page-and-character-set) for the list of supported code pages.
+- **Port** (number): TCP port of the TN3270 host.
+- **CodePage** (string, optional): Host EBCDIC code page / character set for the session, for example `cp037`, `cp285`, or `cp278`/`finnish`. When set, it is passed to the embedded x3270/s3270 emulator via its `-codepage` option so that national and language-specific characters render correctly. The `-codePage` CLI flag overrides this value. Leave it unset to use the emulator default. See [host code page and character set](basic-usage.md#host-code-page-and-character-set) for the list of supported code pages.
 - **Model** (string, optional): The device type to negotiate. `2` (24x80), `3` (32x80), `4` (43x80) or `5` (27x132), or written in full as `3278-4` for a monochrome device and `3279-4` for colour. Defaults to `3279-2`. **A workflow that addresses rows past 24 needs a model that has them** — on a model 2 session the host will never send more than 24 rows, and a step aimed at row 30 is rejected rather than quietly applied to the bottom of the screen. Overridden by `-model`.
 - **Oversize** (string, optional): A screen larger than the model defines, written `<cols>x<rows>`, e.g. `132x50`. Only hosts that support the larger geometry will use it. Overridden by `-oversize`.
 - **LUName** (string, optional): The logical unit to request at connect time, for hosts that route sessions by LU. Overridden by `-luName`.
-- **TLS** (bool, optional): Connect over TLS. Overridden by `-tls`.
-- **TLSSkipVerify** (bool, optional): Skip host certificate validation. Requires `TLS`. For an internal host with a private CA or a self-signed certificate; leave it off otherwise. Overridden by `-tlsSkipVerify`.
+- **TLS** (true/false, optional): Connect over TLS. Overridden by `-tls`.
+- **TLSSkipVerify** (true/false, optional): Skip host certificate validation. Requires `TLS`. For an internal host with a private CA or a self-signed certificate; leave it off otherwise. Overridden by `-tlsSkipVerify`.
 
 ```json
 {
@@ -49,7 +74,7 @@ are checked against the size in use at the time, so a workflow that addresses
 row 30 works once the host has switched and is rejected — with the screen size
 in the message — before it has.
 
-## Grace Period Settings
+## Grace period settings
 
 These top-level properties control what happens when a concurrent run reaches its runtime deadline and workflows are still in progress:
 
@@ -68,7 +93,7 @@ These top-level properties control what happens when a concurrent run reaches it
 
 Priority order: **CLI flag > workflow JSON field > built-in default**.
 
-## Delay Behavior
+## Delay behaviour
 
 You can control pacing with flexible delay ranges:
 
@@ -78,7 +103,7 @@ You can control pacing with flexible delay ranges:
 
 Legacy `Delay` and `HumanDelay` settings are no longer used.
 
-## Available Workflow Steps
+## Step reference
 
 ### InitializeOutput
 - **Description**: (Optional) Re-initializes the workflow output file.
@@ -92,8 +117,8 @@ Legacy `Delay` and `HumanDelay` settings are no longer used.
 ### CheckValue
 - **Description**: Checks a value at specified coordinates on the terminal screen.
 - **Parameters**: 
-  - `Coordinates` (connect3270.Coordinates) - The row, column and `Length` to read. `Length` is required: a check that reads no characters can only ever fail.
-  - `Text` (string) - The expected text value at the coordinates.
+  - `Coordinates` - `Row` and `Column` of the first character, and `Length`, the number of characters to read. `Length` is required: a check that reads no characters can only ever fail.
+  - `Text` - The expected text at that position.
 - **Usage**: Utilized to verify if the terminal displays expected data at specified locations.
 
   Leading and trailing spaces are ignored on both sides of the comparison. A
@@ -103,11 +128,9 @@ Legacy `Delay` and `HumanDelay` settings are no longer used.
 ### FillString
 - **Description**: Fills a string at specified coordinates on the terminal screen.
 - **Parameters**: 
-  - `Coordinates` (connect3270.Coordinates) - The row and column to fill the string.
-  - `Text` (string) - The text to fill at the coordinates.
+  - `Coordinates` - `Row` and `Column` of the field, both required.
+  - `Text` - The text to type there.
 - **Usage**: This step is used to input text at a specific position on the terminal.
-  
-  If `Coordinates` is omitted (or `Row`/`Column` are both `0`), the text is typed at the current cursor position.
 
   `Text` is typed literally. Commas, brackets, quotes and backslashes go to the
   host as written — a value like `SMITH,JOHN` arrives whole. A tab or newline
@@ -132,7 +155,7 @@ Legacy `Delay` and `HumanDelay` settings are no longer used.
 
 ### WaitForField
 - **Description**: Waits for the terminal to unlock an input field (keyboard ready) before proceeding.
-- **Parameters**: Optional `Delay` (float, seconds) to override the default 1 second timeout used per retry.
+- **Parameters**: Optional `Delay` (seconds, fractions allowed) to override the default 1 second timeout used per retry.
 - **Usage**: Insert after `Connect` or after navigation steps (e.g., `PressEnter`) when the host is slow to render screens. This is also applied automatically before each step once connected when the top-level `WaitForField` setting is enabled (default). The global `WaitForField` setting now supports both simple boolean and detailed configuration formats:
   - Simple boolean: `"WaitForField": true` (uses default 1s delay, 10 retries)
   - Detailed configuration: `"WaitForField": { "Delay": 2, "Retries": 5 }` (custom delay and retry count)
@@ -140,7 +163,7 @@ Legacy `Delay` and `HumanDelay` settings are no longer used.
 
 ### StepDelay
 - **Description**: Inserts a randomized pause to mimic human timing between automated interactions.
-- **Parameters**: `StepDelay.Min` and `StepDelay.Max` (float, seconds) - Bounds for the pause duration.
+- **Parameters**: `StepDelay` with `Min` and `Max` (seconds, fractions allowed) - Bounds for the pause duration. At least one must be above zero.
 - **Usage**: Add just before actions that benefit from a brief hesitation (for example, immediately before `PressEnter`).
 
 ### PressEnter
@@ -183,16 +206,51 @@ Legacy `Delay` and `HumanDelay` settings are no longer used.
 - **Description**: Disconnects from the terminal.
 - **Usage**: This step is used to end the terminal session cleanly.
 
-## Example Workflow
+## A complete workflow
 
-Here is an example of how these steps might be sequenced in a typical workflow:
+This runs as written against sample application 1
+(`3270connect -runApp 1 -runApp-port 3270`). It checks the title, types a
+first and last name, pauses, presses Enter, and checks the confirmation,
+capturing the screen before and after.
 
-1. **Connect**: Connect to the terminal.
-2. **AsciiScreenGrab**: Capture the initial screen.
-3. **FillString**: Populate fields.
-4. **StepDelay**: Add a targeted pause (optional).
-5. **PressEnter**: Submit.
-6. **AsciiScreenGrab**: Capture the post-submit screen.
-7. **Disconnect**: Disconnect from the terminal.
+```json title="sample-workflow.json"
+{
+  "Host": "127.0.0.1",
+  "Port": 3270,
+  "OutputFilePath": "sample-output.html",
+  "WaitForField": true,
+  "EveryStepDelay": { "Min": 0.1, "Max": 0.3 },
+  "Steps": [
+    { "Type": "Connect" },
+    {
+      "Type": "CheckValue",
+      "Coordinates": { "Row": 1, "Column": 29, "Length": 24 },
+      "Text": "3270 Example Application"
+    },
+    { "Type": "AsciiScreenGrab" },
+    {
+      "Type": "FillString",
+      "Coordinates": { "Row": 5, "Column": 21 },
+      "Text": "Sample"
+    },
+    {
+      "Type": "FillString",
+      "Coordinates": { "Row": 6, "Column": 21 },
+      "Text": "Replay"
+    },
+    { "Type": "StepDelay", "StepDelay": { "Min": 0.5, "Max": 1.0 } },
+    { "Type": "PressEnter" },
+    {
+      "Type": "CheckValue",
+      "Coordinates": { "Row": 3, "Column": 2, "Length": 35 },
+      "Text": "Thank you for submitting your name."
+    },
+    { "Type": "AsciiScreenGrab" },
+    { "Type": "Disconnect" }
+  ]
+}
+```
 
-Each step plays a crucial role in the automated interaction with the terminal. By combining these steps, complex workflows can be executed seamlessly.
+Run it with `3270connect -config sample-workflow.json -headless`; it exits `0`
+when every check passes. `3270connect -sampleWorkflow FILE` writes a similar
+file for you.
