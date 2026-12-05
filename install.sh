@@ -1505,8 +1505,8 @@ volumes:
 #
 #   ${DOCKER_COMPOSE} run --rm 3270connect -config workflow-sampleapp.json -headless
 #
-# And as a load test. It stays up serving its own console when the run
-# finishes, as a load run always does, so stop it with Ctrl+C:
+# And as a load test. It exits when the run finishes, with a status that
+# says whether every workflow passed:
 #
 #   ${DOCKER_COMPOSE} run --rm 3270connect -config workflow-sampleapp.json \\
 #     -headless -concurrent 25 -runtime 120
