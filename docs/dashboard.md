@@ -82,7 +82,7 @@ unhealthy. `/` redirects to `/dashboard`.
 
     Change it with `-dashboardBind` or the `DASHBOARD_BIND` environment
     variable — and know what you are turning on when you do. The console has no
-    sign-in, and *Start Process* launches a load run, against any host it is
+    sign-in, and *Run workflow* launches a load run, against any host it is
     given, for whoever can open the page. On a shared network put an
     authenticating reverse proxy in front of it.
 
@@ -104,7 +104,7 @@ bar** pinned to the top, a **metrics area** (KPI tiles, charts and the
 
 ### Command bar
 
-Holds the primary actions — *Start Process*, *Start App*, *Console Logs*,
+Holds the primary actions — *Run workflow*, *Sample host*, *Console logs*,
 *Refresh* and the shortcut sheet — alongside a live readout of running
 processes, in-flight workflows and console uptime. The search field opens the
 [command palette](#command-palette).
@@ -302,9 +302,9 @@ shut down the console you are using.
 
 ## Launching a run
 
-![The start-process dialog with a parsed workflow](assets/dashboard/start-process.webp){: .shot }
+![The run-workflow dialog with a parsed workflow](assets/dashboard/start-process.webp){: .shot }
 
-**Start Process** opens a two-column dialog that mirrors the command-line
+**Run workflow** opens a two-column dialog that mirrors the command-line
 options.
 
 1. **Drop a workflow JSON** onto the upload zone, or click to browse. The file
@@ -313,8 +313,8 @@ options.
    malformed file is reported before anything reaches the server. The full
    document is available under *Raw configuration*.
 2. **Override** host, port, output file path, ramp-up batch size or ramp-up
-   delay for this run only. The uploaded file is not modified. **Test
-   connection** dials the host and port and reports the result inline, which is
+   delay for this run only. The uploaded file is not modified. **Check TCP
+   reachability** dials the host and port and reports the result inline, which is
    worth doing before committing to a long run.
 3. **Set the load profile** — concurrent workflows, runtime in seconds, starting
    port, and whether to run headless.
@@ -322,7 +322,7 @@ options.
    [RSA token](basic-usage.md#injecting-a-runtime-rsa-token) that replaces
    `{{token}}` placeholders immediately before execution.
 
-**Start App** launches one of the bundled
+**Sample host** launches one of the bundled
 [sample 3270 applications](basic-usage.md#sample-applications)
 on a port of your choosing, which is the quickest way to exercise a workflow
 without a real host.

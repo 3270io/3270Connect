@@ -211,6 +211,10 @@ html, body {
 /* Screencasts do not capture the OS pointer, so the stage draws its own. */
 .pointer {
   position: fixed;
+  /* Anchored, so the transform the stage sets is a position on the stage
+     rather than an offset from wherever the element fell in the layout. */
+  left: 0;
+  top: 0;
   width: 26px;
   height: 26px;
   margin: -3px 0 0 -3px;

@@ -241,14 +241,15 @@ function makeContext({ page, origin, services, scene }) {
     },
 
     async pointAt(locator, { settle = 320 } = {}) {
+      // boundingBox() of a locator inside the iframe is already in the stage
+      // page's coordinates; adding the frame's origin counted it twice.
       const box = await locator.boundingBox();
       if (!box) throw new Error('cannot point at an element with no box');
-      const origin = await page.evaluate(() => window.stage.webOrigin());
-      const x = origin.x + box.x + box.width / 2;
-      const y = origin.y + box.y + box.height / 2;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
       await stage.pointer(x, y);
       await sleep(settle);
-      return { x, y, box, origin };
+      return { x, y, box };
     },
 
     async clickThrough(locator, { settle = 320 } = {}) {
@@ -261,9 +262,8 @@ function makeContext({ page, origin, services, scene }) {
     async spotlight(locator, { pad = 12 } = {}) {
       if (!locator) return stage.spotlight(null);
       const box = await locator.boundingBox();
-      const origin = await page.evaluate(() => window.stage.webOrigin());
       return stage.spotlight(
-        { x: origin.x + box.x, y: origin.y + box.y, width: box.width, height: box.height },
+        { x: box.x, y: box.y, width: box.width, height: box.height },
         { pad });
     },
 
