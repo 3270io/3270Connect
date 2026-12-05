@@ -10,8 +10,8 @@ site_name: 3270Connect
 # search engine penalises outright. Aim for 140-160 characters of description
 # and 45-60 of title; beyond that a result row truncates.
 site_description: >-
-  Replay recorded IBM 3270 sessions as JSON workflows — headless in CI, fanned
-  out across concurrent workers, with a live console and Prometheus metrics.
+  Volume and performance testing for IBM 3270 hosts: replay a recorded session
+  as many virtual users, with human think-time, ramp-up and a live console.
 site_author: 3270.io
 copyright: "© Since 2023 3270.io"
 site_url: https://3270connect.3270.io
