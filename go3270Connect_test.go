@@ -1131,3 +1131,27 @@ func TestLoadInputFileKeepsTheExampleFilesTextChecks(t *testing.T) {
 		t.Fatalf("got %d CheckValue steps, want 2: %+v", checks, steps)
 	}
 }
+
+// A sample host and a dashboard-only console run no workflow, so their
+// metrics must not name one: the console offers "View workflow JSON" for any
+// process that does, and -config's default would point it at a missing file.
+func TestWorkflowConfigPathOnlyForWorkflowRuns(t *testing.T) {
+	savedApp, savedDash, savedConfig := runApp, *startDashboard, configFile
+	t.Cleanup(func() { runApp, *startDashboard, configFile = savedApp, savedDash, savedConfig })
+
+	configFile = "workflow.json"
+	for _, tc := range []struct {
+		app  string
+		dash bool
+		want string
+	}{
+		{"", false, "workflow.json"},
+		{"1", false, ""},
+		{"", true, ""},
+	} {
+		runApp, *startDashboard = tc.app, tc.dash
+		if got := workflowConfigPath(); got != tc.want {
+			t.Errorf("runApp=%q dashboard=%v: got %q, want %q", tc.app, tc.dash, got, tc.want)
+		}
+	}
+}
