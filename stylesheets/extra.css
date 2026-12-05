@@ -98,3 +98,125 @@
 .md-typeset .keys kbd {
   vertical-align: baseline;
 }
+
+/* --- Home page: the console rig ---------------------------------------------
+   The real operations console, tilted, with three of its own panels lifted
+   out and labelled. Every length is in em of the rig's font-size (1em is ten
+   pixels of the 1200px capture at full size), so the crops stay registered
+   with the screenshot as the rig scales. */
+
+.md-main:has(.home-rig) { overflow-x: clip; }
+
+.md-typeset .home-hero { display: grid; gap: 2rem; align-items: center; }
+
+.md-typeset .home-rig {
+  position: relative;
+  height: 62em;
+  font-size: clamp(0.2rem, 0.56vw, 0.5rem);
+}
+
+.md-typeset .home-rig-main {
+  position: absolute;
+  left: 3em;
+  top: 1em;
+  width: 100em;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 1.6em;
+  box-shadow: 0 6em 12em -3em #000, 0 0 16em -3em var(--accent);
+  transform: perspective(170em) rotateY(-20deg) rotateX(7deg);
+  transform-origin: left center;
+}
+
+.md-typeset .home-rig .crop {
+  position: absolute;
+  border: 1px solid var(--line-strong);
+  border-radius: 1.2em;
+  background-repeat: no-repeat;
+  background-size: 120em auto;
+  box-shadow: 0 3em 6em -2em #000, 0 0 6em -2em var(--accent);
+}
+.md-typeset .home-rig .c-users { left: -1em; top: 33em; width: 44.6em; height: 22.2em; background-image: url('../assets/dashboard/start-process.webp'); background-position: -63em -18em; }
+.md-typeset .home-rig .c-ramp { left: 45.5em; top: 15em; width: 33em; height: 15.8em; background-image: url('../assets/dashboard/start-process.webp'); background-position: -11.8em -39.2em; }
+.md-typeset .home-rig .c-live { left: 30em; top: 41em; width: 48em; height: 20em; background-image: url('../assets/dashboard/screen-flow.webp'); background-size: 84em auto; background-position: -35.3em -7em; }
+
+.md-typeset .home-rig .pin {
+  position: absolute;
+  padding: 0.4em 0.8em;
+  border-radius: 0.5em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 500 1.25em / 1.4 var(--font-mono); /* positions below are in this size */
+  white-space: nowrap;
+  box-shadow: 0 0.6em 1.6em -0.6em #000;
+}
+.md-typeset .home-rig .p-users { left: 1.6em; top: 24.96em; }
+.md-typeset .home-rig .p-ramp { left: 46em; top: 23.68em; }
+.md-typeset .home-rig .p-live { left: 42em; top: 47.68em; }
+
+@media screen and (min-width: 76.25em) {
+  .md-typeset .home-hero { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); }
+}
+
+/* Below the desktop breakpoint the capture lies flat under the text; the
+   call-outs would be too small to read, and the three steps below say it. */
+@media screen and (max-width: 76.1875em) {
+  .md-typeset .home-rig { height: auto; font-size: 1rem; }
+  .md-typeset .home-rig-main { position: static; width: 100%; transform: none; border-radius: var(--r-md, 10px); }
+  .md-typeset .home-rig :is(.crop, .pin) { display: none; }
+}
+
+/* The console eases flat as it leaves the top of the page. Scroll-driven
+   where the browser has it; a still tilt everywhere else. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 76.25em) {
+    .md-typeset .home-rig-main {
+      animation: home-rig-flat linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 80%;
+    }
+  }
+}
+@keyframes home-rig-flat { to { transform: perspective(170em) rotateY(-4deg) rotateX(1deg); } }
+
+/* --- Home page: three steps, each a real capture ---------------------------- */
+
+.md-typeset .home-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.6rem;
+  align-items: start;
+  counter-reset: step;
+}
+.md-typeset .home-steps > div { counter-increment: step; }
+.md-typeset .home-steps > div::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--accent);
+  font: 400 2rem/1 'IBM 3270', var(--font-mono);
+}
+@media screen and (min-width: 60em) {
+  .md-typeset .home-steps > div:nth-child(2) { margin-top: 2.4rem; }
+  .md-typeset .home-steps > div:nth-child(3) { margin-top: 4.8rem; }
+}
+.md-typeset .home-steps .shot {
+  display: block;
+  aspect-ratio: 1 / 0.78;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md, 10px);
+  background-repeat: no-repeat;
+  box-shadow: 0 1.6rem 3rem -1.4rem #000, 0 0 4rem -1.6rem var(--accent);
+}
+.md-typeset .home-steps .s-record { background-image: url('../assets/dashboard/workflow-viewer.webp'); background-size: 135%; background-position: 0 30%; }
+.md-typeset .home-steps .s-crowd { background-image: url('../assets/dashboard/start-process.webp'); background-size: 230%; background-position: 78% 36%; }
+.md-typeset .home-steps .s-watch { background-image: url('../assets/dashboard/screen-flow.webp'); background-size: 175%; background-position: 100% 80%; }
+.md-typeset .home-steps h3 { margin: 1rem 0 0.3rem; }
+.md-typeset .home-steps p { margin: 0; color: var(--text-2); }
+
+/* Four cards read as two pairs; auto-fit would leave three and an orphan. */
+.md-typeset .grid.cards.two {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
