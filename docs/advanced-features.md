@@ -99,7 +99,7 @@ The API responds with the rendered output in the JSON response body (it does not
 
 !!! note
 
-  The Start Process modal on the dashboard now includes a dedicated **RSA Token** field. Values supplied through the modal are forwarded to the API as the `Token` property, matching the `-token` flag used on the command line.
+  The Run workflow dialog on the dashboard now includes a dedicated **RSA Token** field. Values supplied through the modal are forwarded to the API as the `Token` property, matching the `-token` flag used on the command line.
 
 #### Requiring a credential
 

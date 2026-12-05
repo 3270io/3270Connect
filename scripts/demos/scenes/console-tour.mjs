@@ -51,12 +51,11 @@ export async function run(ctx) {
     '`3270Connect -dashboard` — no separate service, no database',
     4.4);
 
-  await ctx.spotlight(f.locator('.kpi-strip'));
+  // Until something has run, the KPI tiles give way to a first-run panel.
   await ctx.say(
-    'Six readings, refreshed while you watch',
-    'Active workers, workflows started, completed and failed, success rate, throughput',
-    5.0);
-  await ctx.spotlight(null);
+    'A first visit offers a sample replay',
+    'Or bring a workflow for your own host — no mainframe needed for the sample',
+    4.6);
 
   /* ------------------------------------------------------- launching a run */
 
@@ -72,6 +71,9 @@ export async function run(ctx) {
     'Host, port, output file and step count, read back from the file you chose',
     5.0);
 
+  // Replay once is the default; a load run is the other choice.
+  await f.locator('#runMode').selectOption('load');
+  await ctx.sleep(600);
   await ctx.clickThrough(f.locator('#concurrent'));
   await f.locator('#concurrent').fill('8');
   await ctx.sleep(500);
@@ -92,7 +94,7 @@ export async function run(ctx) {
     'The run is a child process, and the console owns it',
     'It appears in the table with its own PID, runtime and progress',
     2.0);
-  await ctx.sleep(6000);
+  await ctx.sleep(4000);
 
   await ctx.scrollTo('#procTable', { offset: -120 });
   await ctx.say(
@@ -105,6 +107,16 @@ export async function run(ctx) {
     'Live screen flow shows where each worker has got to',
     'Workers grouped by the step they are on, so a stall is obvious',
     5.4);
+
+  // The tiles and charts appear once the first workflows have finished, so
+  // they come after the table and the flow rather than before.
+  await ctx.scrollTo('.kpi-strip', { offset: -90 });
+  await ctx.spotlight(f.locator('.kpi-strip'));
+  await ctx.say(
+    'Six readings, refreshed while you watch',
+    'Active workers, workflows started, completed and failed, success rate, throughput',
+    5.0);
+  await ctx.spotlight(null);
 
   await ctx.scrollTo('.chart-grid', { offset: -80 });
   await ctx.say(

@@ -1673,7 +1673,6 @@ func main() {
 		os.Exit(1)
 	}
 	auth.startAuthHousekeeping()
-	metricsConfigFilePath = configFile
 
 	// Wire Prometheus metrics into the emulator. Cheap when -promListen is
 	// unset because the collectors are no-ops without a listener.
@@ -1712,6 +1711,7 @@ func main() {
 	mutex.Lock()
 	lastUsedPort = startPort
 	mutex.Unlock()
+	metricsConfigFilePath = workflowConfigPath()
 	programStart = time.Now()
 	setGlobalSettings()
 	if (concurrent > 1 || runtimeDuration > 0) && !plainTerminal() {
@@ -3223,6 +3223,17 @@ func readDashboardMetrics(baseDir string) ([]Metrics, []ExtendedMetrics) {
 // full list when nothing is running. Both the dashboard page and its polling
 // endpoint use it so the first render and the first refresh agree.
 
+// workflowConfigPath is the workflow this process runs, as its metrics report
+// it. A sample host and a dashboard-only console run none: -config's default
+// would otherwise name a workflow.json neither reads, and the console offered
+// to show it.
+func workflowConfigPath() string {
+	if runApp != "" || *startDashboard {
+		return ""
+	}
+	return configFile
+}
+
 func updateMetricsFile() {
 	if *startDashboard {
 		return
@@ -3254,9 +3265,6 @@ func updateMetricsFile() {
 	pid := os.Getpid()
 	parameters := processParameters
 	configPath := metricsConfigFilePath
-	if configPath == "" {
-		configPath = configFile
-	}
 	if configPath != "" {
 		if absPath, err := filepath.Abs(configPath); err == nil {
 			configPath = absPath

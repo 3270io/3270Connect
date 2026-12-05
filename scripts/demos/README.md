@@ -23,6 +23,14 @@ node record.mjs console-tour --keep-frames   # leave the JPEG frames for inspect
 Each run writes `docs/assets/video/<scene>.mp4` and a `<scene>.jpg` poster
 frame, both of which are committed.
 
+The console screenshots in `docs/assets/dashboard/` come from `stills.mjs`,
+which starts the same sample host and console, launches a load run from the
+browser and captures each view once the numbers have arrived:
+
+```bash
+node stills.mjs
+```
+
 ### What you need
 
 | | |
@@ -75,6 +83,7 @@ therefore as slow as the run they are showing, which is the point.
 
 ```
 record.mjs            the CLI, and the context a scene is handed
+stills.mjs            the console screenshots in docs/assets/dashboard
 lib/recorder.mjs      browser, screencast capture, ffmpeg encode
 lib/stage/            the stage page — markup, styles, and its runtime API
 lib/ptycast.py        records a scripted terminal session to an asciinema cast
