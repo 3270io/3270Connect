@@ -2022,7 +2022,7 @@ unless you put it there. To view it from another machine, forward the port
 over SSH: <code>ssh -L 9200:localhost:9200 user@runner-01</code>.</p>
 <p>Change it with <code>-dashboardBind</code> or the <code>DASHBOARD_BIND</code> environment
 variable — and know what you are turning on when you do. The console has no
-sign-in, and <em>Start Process</em> launches a load run, against any host it is
+sign-in, and <em>Run workflow</em> launches a load run, against any host it is
 given, for whoever can open the page. On a shared network put an
 authenticating reverse proxy in front of it.</p>
 </div>
@@ -2041,7 +2041,7 @@ keep on <code>127.0.0.1</code>.</p>
 bar</strong> pinned to the top, a <strong>metrics area</strong> (KPI tiles, charts and the
 <a href="#live-screen-flow">live screen flow</a>), and the <strong>process table</strong>.</p>
 <h3 id="command-bar">Command bar<a class="headerlink" href="#command-bar" title="Permanent link">&para;</a></h3>
-<p>Holds the primary actions — <em>Start Process</em>, <em>Start App</em>, <em>Console Logs</em>,
+<p>Holds the primary actions — <em>Run workflow</em>, <em>Sample host</em>, <em>Console logs</em>,
 <em>Refresh</em> and the shortcut sheet — alongside a live readout of running
 processes, in-flight workflows and console uptime. The search field opens the
 <a href="#command-palette">command palette</a>.</p>
@@ -2302,8 +2302,8 @@ visible.</p>
 <p>The dashboard refuses to terminate its own process, so you cannot accidentally
 shut down the console you are using.</p>
 <h2 id="launching-a-run">Launching a run<a class="headerlink" href="#launching-a-run" title="Permanent link">&para;</a></h2>
-<p><img alt="The start-process dialog with a parsed workflow" class="shot" src="../assets/dashboard/start-process.webp" /></p>
-<p><strong>Start Process</strong> opens a two-column dialog that mirrors the command-line
+<p><img alt="The run-workflow dialog with a parsed workflow" class="shot" src="../assets/dashboard/start-process.webp" /></p>
+<p><strong>Run workflow</strong> opens a two-column dialog that mirrors the command-line
 options.</p>
 <ol>
 <li><strong>Drop a workflow JSON</strong> onto the upload zone, or click to browse. The file
@@ -2312,8 +2312,8 @@ options.</p>
    malformed file is reported before anything reaches the server. The full
    document is available under <em>Raw configuration</em>.</li>
 <li><strong>Override</strong> host, port, output file path, ramp-up batch size or ramp-up
-   delay for this run only. The uploaded file is not modified. <strong>Test
-   connection</strong> dials the host and port and reports the result inline, which is
+   delay for this run only. The uploaded file is not modified. <strong>Check TCP
+   reachability</strong> dials the host and port and reports the result inline, which is
    worth doing before committing to a long run.</li>
 <li><strong>Set the load profile</strong> — concurrent workflows, runtime in seconds, starting
    port, and whether to run headless.</li>
@@ -2321,7 +2321,7 @@ options.</p>
    <a href="../basic-usage/#injecting-a-runtime-rsa-token">RSA token</a> that replaces
    <code>{{token}}</code> placeholders immediately before execution.</li>
 </ol>
-<p><strong>Start App</strong> launches one of the bundled
+<p><strong>Sample host</strong> launches one of the bundled
 <a href="../basic-usage/#sample-applications">sample 3270 applications</a>
 on a port of your choosing, which is the quickest way to exercise a workflow
 without a real host.</p>
