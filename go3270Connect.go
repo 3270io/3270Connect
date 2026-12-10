@@ -3099,7 +3099,18 @@ func runDashboard() {
 	// whether they may, and whether the request came from a page this console
 	// served. Wrapping the mux rather than each route is deliberate - a route
 	// registered later cannot forget to opt in. See auth.go.
-	if err := http.Serve(listener, auth.Gate(http.DefaultServeMux)); err != nil {
+	//
+	// ReadHeaderTimeout caps how long a client may take to deliver its request
+	// headers, which is what a slowloris attack holds open to pin down every
+	// server goroutine. IdleTimeout bounds keep-alive connections the same way.
+	// No ReadTimeout or WriteTimeout, because multipart workflow uploads and the
+	// append-only output stream legitimately take longer than either would allow.
+	server := &http.Server{
+		Handler:           auth.Gate(http.DefaultServeMux),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	if err := server.Serve(listener); err != nil {
 		pterm.Error.Printf("Dashboard server crashed - send a medic: %v\n", err)
 	}
 }
