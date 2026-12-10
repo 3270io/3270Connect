@@ -780,6 +780,27 @@ func TestPagesRender(t *testing.T) {
 	}
 }
 
+// A dialog's submit button stays disabled while its request is in flight.
+// A double click on Issue otherwise mints two tokens and shows only the
+// second secret, and on Save it reports a duplicate account for an account
+// the first click has just created.
+func TestAdminDialogSubmitsAreHeldWhileInFlight(t *testing.T) {
+	src, err := dashboardTemplateFS.ReadFile("templates/static/js/admin.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	js := string(src)
+	for _, id := range []string{"d-save", "g-save", "t-save"} {
+		want := `$("#` + id + `").addEventListener("click", () => busyWhile($("#` + id + `"), `
+		if !strings.Contains(js, want) {
+			t.Errorf("#%s is not wired through busyWhile", id)
+		}
+	}
+	if !strings.Contains(js, `button.setAttribute("aria-busy", "true")`) {
+		t.Error("busyWhile no longer marks the button aria-busy")
+	}
+}
+
 // The centred pages share one card: the mark, a title, a stacked form and one
 // primary action. Every part of that is a class the stylesheet is written
 // around, so dropping one loses the styling silently rather than failing to
