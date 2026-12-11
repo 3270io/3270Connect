@@ -112,6 +112,22 @@
     });
   }
 
+  /** busyWhile holds a dialog's submit button disabled, and says so to
+   *  assistive technology, until its request settles. A second click while
+   *  the first is in flight would otherwise create the account twice, or
+   *  issue a second token whose secret nobody is ever shown. */
+  async function busyWhile(button, work) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    try {
+      await work();
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
+  }
+
   /** generatePassword invents a temporary password from the browser's
    *  cryptographic random source.
    *
@@ -489,7 +505,7 @@
 
     $("#add").addEventListener("click", openAdd);
     $("#d-cancel").addEventListener("click", () => closeDialog("#dialog"));
-    $("#d-save").addEventListener("click", save);
+    $("#d-save").addEventListener("click", () => busyWhile($("#d-save"), save));
     $("#d-generate").addEventListener("click", () => { $("#d-password").value = generatePassword(20); });
     $("#d-copy").addEventListener("click", () => copyToClipboard($("#d-password").value));
     $("#filter").addEventListener("input", render);
@@ -656,7 +672,7 @@
 
     $("#add").addEventListener("click", openCreate);
     $("#g-cancel").addEventListener("click", () => closeDialog("#dialog"));
-    $("#g-save").addEventListener("click", save);
+    $("#g-save").addEventListener("click", () => busyWhile($("#g-save"), save));
     $("#filter").addEventListener("input", render);
 
     load();
@@ -766,7 +782,7 @@
       $("#t-name").focus();
     });
     $("#t-cancel").addEventListener("click", () => closeDialog("#dialog"));
-    $("#t-save").addEventListener("click", issue);
+    $("#t-save").addEventListener("click", () => busyWhile($("#t-save"), issue));
     $("#s-copy").addEventListener("click", () => copyToClipboard($("#s-value").value));
     $("#s-done").addEventListener("click", () => {
       // Cleared on the way out rather than left in the DOM of a page somebody
