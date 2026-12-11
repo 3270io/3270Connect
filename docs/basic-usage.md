@@ -72,7 +72,7 @@ The ones most runs use. `3270connect -help` lists tasks and
 | `-config` | `workflow.json` | | Workflow file to run |
 | `-headless` | off | | Drive s3270 instead of opening an x3270 window. Needed without an X display |
 | `-concurrent` | `1` | | Workers running the workflow in parallel |
-| `-runtime` | `0` | | Seconds to keep starting workflows. Above 0, or with `-concurrent` above 1, the run is a load test |
+| `-runtime` | `0` | | Seconds to keep starting workflows. Above 0 the run is a load test; `-concurrent` above 1 needs it, or the run exits 2 |
 | `-workflowTimeout` | `0` (off) | | Hard limit in seconds for each workflow |
 | `-gracePeriod` | `30` | | Seconds to wait for in-flight workflows after `-runtime`. Overrides the workflow's `GracePeriod` |
 | `-autoShutdown` | `10` | | Countdown in seconds before shutdown is chosen when the grace period runs out. Overrides `AutoShutdownTimeout` |

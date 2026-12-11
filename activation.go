@@ -40,6 +40,15 @@ func workflowExitCode(failed, connections int64, interrupted bool) int {
 	}
 	return 0
 }
+
+// loadTestRuntimeError refuses a load test given no -runtime. It would start
+// no workflow at all, and exiting 0 after that told a CI job the run passed.
+func loadTestRuntimeError(concurrent, runtime int) error {
+	if concurrent > 1 && runtime <= 0 {
+		return fmt.Errorf("-concurrent %d needs -runtime above 0: a load test starts workflows for -runtime seconds", concurrent)
+	}
+	return nil
+}
 func printCLIHelp() {
 	command := filepath.Base(os.Args[0])
 	fmt.Fprintf(os.Stdout, `3270Connect — replay IBM 3270 workflows

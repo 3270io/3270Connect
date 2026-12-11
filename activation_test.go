@@ -21,6 +21,17 @@ func TestWorkflowExitCode(t *testing.T) {
 	}
 }
 
+func TestALoadTestWithoutARuntimeIsAUsageError(t *testing.T) {
+	for _, c := range []struct {
+		concurrent, runtime int
+		refused             bool
+	}{{5, 0, true}, {2, -1, true}, {5, 60, false}, {1, 60, false}, {1, 0, false}} {
+		if err := loadTestRuntimeError(c.concurrent, c.runtime); (err != nil) != c.refused {
+			t.Fatalf("%+v: got %v", c, err)
+		}
+	}
+}
+
 func TestSampleWorkflowIsValidAndDoesNotOverwrite(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sample.json")
 	if err := writeSampleWorkflow(path); err != nil {
