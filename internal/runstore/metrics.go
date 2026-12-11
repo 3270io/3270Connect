@@ -219,6 +219,13 @@ func IsProcessRunning(pid int) bool {
 	if pid <= 0 {
 		return false
 	}
+	// The caller's own pid is alive by definition. Every running process
+	// rewrites its own snapshot every two seconds through Extend, which asked
+	// this question about itself: on Windows that started a tasklist process
+	// (tens of milliseconds of CPU each) per tick, for the whole of a load run.
+	if pid == os.Getpid() {
+		return true
+	}
 	if runtime.GOOS == "windows" {
 		out, err := exec.Command("tasklist", "/FI", fmt.Sprintf("PID eq %d", pid)).Output()
 		if err != nil {

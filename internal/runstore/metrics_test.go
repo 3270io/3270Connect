@@ -251,3 +251,21 @@ func TestSignalProbeTreatsPermissionDeniedAsAlive(t *testing.T) {
 		t.Fatal("a finished process must not count as alive")
 	}
 }
+
+func TestIsProcessRunningAnswersForItself(t *testing.T) {
+	if !IsProcessRunning(os.Getpid()) {
+		t.Fatal("the calling process reported as not running")
+	}
+}
+
+// Every process asks this about itself every two seconds when it writes its
+// own snapshot, which is the case worth timing.
+func BenchmarkIsProcessRunningSelf(b *testing.B) {
+	pid := os.Getpid()
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		if !IsProcessRunning(pid) {
+			b.Fatal("self reported dead")
+		}
+	}
+}
