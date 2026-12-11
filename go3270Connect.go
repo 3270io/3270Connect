@@ -899,10 +899,8 @@ func loadInputFile(filePath string) ([]Step, error) {
 		if connect3270.Verbose {
 			pterm.Info.Printf("Processing line %d: %s", idx+1, line)
 		}
-		if strings.HasPrefix(line, "yield ps.sendKeys") {
-			key := strings.TrimPrefix(line, "yield ps.sendKeys(")
-			key = strings.TrimSuffix(key, ");")
-			key = strings.Trim(key, "'")
+		if strings.HasPrefix(line, sendKeysCall) {
+			key := sendKeysArgument(line)
 			// A plain string is text to type; only a ControlKey names a key.
 			stepType := "FillString"
 			if strings.HasPrefix(key, "ControlKey.") {
@@ -970,10 +968,8 @@ func loadInputFile(filePath string) ([]Step, error) {
 				}
 				if idx+1 < len(lines) {
 					nextLine := strings.TrimSpace(lines[idx+1])
-					if strings.HasPrefix(nextLine, "yield ps.sendKeys") {
-						key := strings.TrimPrefix(nextLine, "yield ps.sendKeys(")
-						key = strings.TrimSuffix(key, ");")
-						key = strings.Trim(key, "'")
+					if strings.HasPrefix(nextLine, sendKeysCall) {
+						key := sendKeysArgument(nextLine)
 						step := Step{
 							Type: "FillString",
 							Coordinates: connect3270.Coordinates{
@@ -4331,6 +4327,20 @@ func injectDynamicValues(config *Configuration, injection map[string]string) *Co
 	}
 
 	return &newConfig
+}
+
+// sendKeysCall opens every line of the input-file DSL that sends keys,
+// whether the argument is text to type or a ControlKey.
+const sendKeysCall = "yield ps.sendKeys"
+
+// sendKeysArgument returns what a `yield ps.sendKeys('...');` line sends,
+// with the call and the quotes around a plain string removed. The input-file
+// reader takes it both from a line of its own and from the line after a
+// "Fill in ... at row" comment, so both read it the same way.
+func sendKeysArgument(line string) string {
+	key := strings.TrimPrefix(line, sendKeysCall+"(")
+	key = strings.TrimSuffix(key, ");")
+	return strings.Trim(key, "'")
 }
 
 // controlKeyStepType maps a key name from the input-file DSL — "ControlKey.PA1",
