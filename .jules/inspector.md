@@ -7,3 +7,8 @@
 **Finding:** `loadInputFile` rejected the shipped `exampleInputFile.txt` outright (`ControlKey.TAB, true` kept its second argument) and, before that, silently skipped every `wait.forText` check because it split the line on commas inside `new Position(row, column)`.
 **Learning:** The `InputFilePath` DSL path is reached only through `workflow_inputfile.json`, bypasses `workflow.Validate`, and logs parse failures only under `-verbose`; a change elsewhere (the `controlKeyStepType` rewrite) broke it with every test green.
 **Prevention:** `TestLoadInputFileKeepsTheExampleFilesTextChecks` loads the shipped example; extend it when the DSL grows rather than writing a synthetic string the parser was written against.
+
+## 2026-12-11 - A load test with no -runtime ran nothing and exited 0
+**Finding:** `-concurrent 5` without `-runtime` took the load-test branch, where `runConcurrentWorkflows` printed a warning and returned; `main` then reported "No errors encountered" and exited 0 having started no workflow.
+**Learning:** A guard that warns and returns inside a runner is invisible to the exit code; anything a CI job can misconfigure has to end in a non-zero status, not a log line.
+**Prevention:** `TestALoadTestWithoutARuntimeIsAUsageError`; check new usage guards against the documented exit codes in `printCLIHelp`.

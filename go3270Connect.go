@@ -1754,6 +1754,10 @@ func main() {
 		runAPIWorkflow()
 	} else {
 		if concurrent > 1 || runtimeDuration > 0 {
+			if err := loadTestRuntimeError(concurrent, runtimeDuration); err != nil {
+				pterm.Error.Println(err)
+				os.Exit(2)
+			}
 			runConcurrentWorkflows(config, injectionConfig, configFile)
 
 		} else {
