@@ -3903,7 +3903,9 @@ func startProcessHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	// Same check on the resolved config: an uploaded workflow's OutputFilePath
 	// or InputFilePath hands the child a write or read of any file the server
-	// account can touch.
+	// account can touch. filepath.IsLocal rejects absolute paths, rooted
+	// paths ("/etc/shadow", which filepath.IsAbs misses on Windows), drive
+	// letters and ".." escapes in one cross-platform call.
 	for _, pair := range []struct {
 		label string
 		value *string
@@ -3914,12 +3916,11 @@ func startProcessHandler(w http.ResponseWriter, r *http.Request) {
 		if *pair.value == "" {
 			continue
 		}
-		cleaned := filepath.Clean(*pair.value)
-		if filepath.IsAbs(cleaned) || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) || cleaned == ".." {
+		if !filepath.IsLocal(*pair.value) {
 			http.Error(w, pair.label+" must be a relative path within the working directory", http.StatusBadRequest)
 			return
 		}
-		*pair.value = cleaned
+		*pair.value = filepath.Clean(*pair.value)
 	}
 	if override := strings.TrimSpace(r.FormValue("overrideRampUpBatchSize")); override != "" {
 		batchValue, convErr := strconv.Atoi(override)
