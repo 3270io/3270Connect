@@ -3901,6 +3901,26 @@ func startProcessHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		config.OutputFilePath = cleaned
 	}
+	// Same check on the resolved config: an uploaded workflow's OutputFilePath
+	// or InputFilePath hands the child a write or read of any file the server
+	// account can touch.
+	for _, pair := range []struct {
+		label string
+		value *string
+	}{
+		{"OutputFilePath", &config.OutputFilePath},
+		{"InputFilePath", &config.InputFilePath},
+	} {
+		if *pair.value == "" {
+			continue
+		}
+		cleaned := filepath.Clean(*pair.value)
+		if filepath.IsAbs(cleaned) || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) || cleaned == ".." {
+			http.Error(w, pair.label+" must be a relative path within the working directory", http.StatusBadRequest)
+			return
+		}
+		*pair.value = cleaned
+	}
 	if override := strings.TrimSpace(r.FormValue("overrideRampUpBatchSize")); override != "" {
 		batchValue, convErr := strconv.Atoi(override)
 		if convErr != nil {

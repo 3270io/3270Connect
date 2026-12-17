@@ -16,3 +16,11 @@ Only CRITICAL patterns that recur go here.
   `*_handlers.go` and check each one applies the fence AND disables
   redirect following -- a 302 to an internal address slips past a check
   that only looked at the initial URL.
+- **Closing a workflow path on read is not closing it on write.** The
+  `overrideOutputFilePath` form field and `pathWithinWorkingDir` on the
+  read side both refuse an absolute or escaping path, but the base config
+  on `/start-process` was not checked, so the child opened arbitrary
+  `OutputFilePath` for `os.Create`/`O_APPEND` and `loadInputFile` read any
+  `InputFilePath`. Whenever a new "override" check lands beside a free
+  field, apply the same rule to the resolved value — the uploader's gift,
+  not just the form's.
