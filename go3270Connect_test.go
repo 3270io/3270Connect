@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math/rand"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -939,6 +941,36 @@ func TestOutputPreviewHandlerRefusesPathOutsideWorkingDir(t *testing.T) {
 	}
 	if strings.Contains(recorder.Body.String(), "do not serve this") {
 		t.Fatalf("handler served file contents outside the working directory: %q", recorder.Body.String())
+	}
+}
+
+// The child writes captures to OutputFilePath and reads rows from
+// InputFilePath. An uploaded workflow names both, so without a check an
+// authenticated caller could overwrite any file the server account can
+// touch - "/etc/cron.d/x", a signing key - or aim the input reader at
+// one. /start-process refuses the upload before any child is spawned.
+func TestStartProcessHandlerRefusesAbsoluteFilePaths(t *testing.T) {
+	for _, field := range []string{"OutputFilePath", "InputFilePath"} {
+		body, _ := json.Marshal(map[string]any{
+			"Host": "mainframe.example", "Port": 992,
+			"Steps": []map[string]any{{"Type": "Connect"}, {"Type": "Disconnect"}},
+			field:   "/etc/shadow",
+		})
+		var buf bytes.Buffer
+		mw := multipart.NewWriter(&buf)
+		fw, _ := mw.CreateFormFile("configFile", "workflow.json")
+		fw.Write(body)
+		mw.WriteField("concurrent", "1")
+		mw.WriteField("runtime", "1")
+		mw.WriteField("startPort", "5000")
+		mw.Close()
+		req := httptest.NewRequest(http.MethodPost, "/start-process", &buf)
+		req.Header.Set("Content-Type", mw.FormDataContentType())
+		rec := httptest.NewRecorder()
+		startProcessHandler(rec, req)
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), field) {
+			t.Fatalf("%s: status %d body %q", field, rec.Code, rec.Body.String())
+		}
 	}
 }
 
