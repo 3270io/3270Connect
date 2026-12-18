@@ -2931,12 +2931,7 @@ func runDashboard() {
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		//pterm.Warning.Printf("Dashboard already vibing on port %d - skipping the encore!\n", dashboardPort)
-		go func() {
-			for {
-				updateMetricsFile()
-				time.Sleep(2 * time.Second)
-			}
-		}()
+		go publishMetricsPeriodically()
 		return
 	}
 	dashboardStarted = true
@@ -3089,12 +3084,7 @@ func runDashboard() {
 			addr, authz.ModeEnv)
 	}
 	pterm.Println()
-	go func() {
-		for {
-			updateMetricsFile()
-			time.Sleep(2 * time.Second)
-		}
-	}()
+	go publishMetricsPeriodically()
 	// Everything the console serves goes through the gate: who is calling,
 	// whether they may, and whether the request came from a page this console
 	// served. Wrapping the mux rather than each route is deliberate - a route
@@ -3243,6 +3233,19 @@ func workflowConfigPath() string {
 		return ""
 	}
 	return configFile
+}
+
+// metricsPublishInterval is how often this process rewrites its metrics file,
+// which is how a dashboard running in another process sees this one's runs.
+const metricsPublishInterval = 2 * time.Second
+
+// publishMetricsPeriodically never returns; callers start it in a goroutine,
+// whether or not this process won the dashboard port.
+func publishMetricsPeriodically() {
+	for {
+		updateMetricsFile()
+		time.Sleep(metricsPublishInterval)
+	}
 }
 
 func updateMetricsFile() {
