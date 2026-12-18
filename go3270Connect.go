@@ -4153,6 +4153,14 @@ func killProcessHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Cannot kill the dashboard process itself", http.StatusForbidden)
 		return
 	}
+	// Only a run publishes a metrics file under its own pid. Without this the
+	// console signals whatever pid it is handed, which includes processes that
+	// have nothing to do with 3270Connect.
+	if _, ok := runstore.Read(dashboardMetricsDir(), pid); !ok {
+		storeLog("Refusing kill request for a PID that is not a run: " + pidStr)
+		http.Error(w, "Process is not a 3270Connect run", http.StatusNotFound)
+		return
+	}
 	// Stopping a run is not a read: somebody may be depending on it. Your own
 	// is yours to stop; anybody else's needs an administrator, who is also the
 	// one who can reclaim capacity from a run left pointed at a production

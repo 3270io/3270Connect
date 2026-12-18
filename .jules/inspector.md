@@ -12,3 +12,8 @@
 **Finding:** `-concurrent 5` without `-runtime` took the load-test branch, where `runConcurrentWorkflows` printed a warning and returned; `main` then reported "No errors encountered" and exited 0 having started no workflow.
 **Learning:** A guard that warns and returns inside a runner is invisible to the exit code; anything a CI job can misconfigure has to end in a non-zero status, not a log line.
 **Prevention:** `TestALoadTestWithoutARuntimeIsAUsageError`; check new usage guards against the documented exit codes in `printCLIHelp`.
+
+## 2026-12-18 - /kill signalled any pid, not just runs
+**Finding:** `killProcessHandler` rejected pids <= 0 and its own pid but then signalled whatever pid it was given; under AUTH_MODE=none that let any caller stop an unrelated process. The MCP `stop_load_test` already required a published metrics file.
+**Learning:** Two paths that stop a process had different guards; the older dashboard one was never brought up to the MCP one.
+**Prevention:** `TestKillProcessHandlerRefusesAPIDThatIsNotARun`; any new signal-sending path must require `runstore.Read` for the pid.

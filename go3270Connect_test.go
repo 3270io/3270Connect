@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -1153,5 +1154,30 @@ func TestWorkflowConfigPathOnlyForWorkflowRuns(t *testing.T) {
 		if got := workflowConfigPath(); got != tc.want {
 			t.Errorf("runApp=%q dashboard=%v: got %q, want %q", tc.app, tc.dash, got, tc.want)
 		}
+	}
+}
+
+// TestKillProcessHandlerRefusesAPIDThatIsNotARun: /kill signalled any pid it
+// was given, so under AUTH_MODE=none a request could stop an unrelated
+// process. Only a pid that has published run metrics may be stopped.
+func TestKillProcessHandlerRefusesAPIDThatIsNotARun(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("AppData", t.TempDir())
+
+	cmd := exec.Command("sleep", "30")
+	if err := cmd.Start(); err != nil {
+		t.Skipf("cannot start a bystander process: %v", err)
+	}
+	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+
+	req := httptest.NewRequest(http.MethodPost, "/kill?pid="+strconv.Itoa(cmd.Process.Pid), nil)
+	rr := httptest.NewRecorder()
+	killProcessHandler(rr, req)
+	if rr.Code != http.StatusNotFound {
+		t.Fatalf("got status %d, want %d", rr.Code, http.StatusNotFound)
+	}
+	if !runstore.IsProcessRunning(cmd.Process.Pid) {
+		t.Fatal("the bystander process was killed")
 	}
 }
