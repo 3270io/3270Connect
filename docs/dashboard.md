@@ -312,6 +312,12 @@ options.
    output file, step count and ramp-up settings are shown immediately — and a
    malformed file is reported before anything reaches the server. The full
    document is available under *Raw configuration*.
+   `OutputFilePath` and `InputFilePath` must be relative paths that stay inside
+   the console's working directory. An absolute path or one that climbs out with
+   `..` is refused when you submit, because otherwise anyone who can upload a
+   workflow could read or overwrite files as the server account. A workflow that
+   uses such a path with `-config` on the command line needs it changed before
+   the console will run it (for `OutputFilePath`, the override below is enough).
 2. **Override** host, port, output file path, ramp-up batch size or ramp-up
    delay for this run only. The uploaded file is not modified. **Check TCP
    reachability** dials the host and port and reports the result inline, which is

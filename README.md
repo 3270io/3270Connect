@@ -184,7 +184,7 @@ Recent releases tightened input handling across the dashboard and API surfaces. 
 
 - Sample-app launch arguments are validated against an allow-list — no shell or argument injection via crafted process names.
 - Uploaded workflow filenames in the dashboard's `start-process` handler are sanitised; path separators and traversal sequences are rejected.
-- The dashboard rejects absolute or parent-escaping values for `overrideOutputFilePath`; outputs always land under the configured working directory.
+- The dashboard rejects absolute or parent-escaping values for `OutputFilePath` and `InputFilePath`, whether they come from the uploaded workflow or from `overrideOutputFilePath`.
 - `getNextAvailablePort` is bounded and propagates exhaustion errors instead of looping indefinitely under heavy concurrency.
 - Optional authentication (`AUTH_MODE=local` / `oidc`): Argon2id password hashes, throttled sign-ins, sessions that expire and can be pinned to an address, per-account API tokens stored as hashes, and an append-only audit trail. A load run belongs to whoever started it; stopping somebody else's needs an administrator.
 - Browser-initiated cross-site requests are refused on every state-changing endpoint, using `Sec-Fetch-Site` where the browser sends it and `Origin`/`Referer` otherwise. Scripted clients, which send none of the three, are unaffected.
