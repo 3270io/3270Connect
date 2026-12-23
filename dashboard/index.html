@@ -2310,7 +2310,13 @@ options.</p>
    is parsed in the browser before it is uploaded, so host, port, code page,
    output file, step count and ramp-up settings are shown immediately — and a
    malformed file is reported before anything reaches the server. The full
-   document is available under <em>Raw configuration</em>.</li>
+   document is available under <em>Raw configuration</em>.
+   <code>OutputFilePath</code> and <code>InputFilePath</code> must be relative paths that stay inside
+   the console's working directory. An absolute path or one that climbs out with
+   <code>..</code> is refused when you submit, because otherwise anyone who can upload a
+   workflow could read or overwrite files as the server account. A workflow that
+   uses such a path with <code>-config</code> on the command line needs it changed before
+   the console will run it (for <code>OutputFilePath</code>, the override below is enough).</li>
 <li><strong>Override</strong> host, port, output file path, ramp-up batch size or ramp-up
    delay for this run only. The uploaded file is not modified. <strong>Check TCP
    reachability</strong> dials the host and port and reports the result inline, which is
