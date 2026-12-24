@@ -68,8 +68,8 @@
 <div class="modal-back" id="secret" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="secret-title">
     <h2 id="secret-title">Here is the token</h2>
-    <p class="sub">This is the only time it is shown. Store it somewhere the client can read and nobody else can.</p>
-    <input id="s-value" type="text" readonly spellcheck="false">
+    <p class="sub" id="secret-note">This is the only time it is shown. Store it somewhere the client can read and nobody else can.</p>
+    <input id="s-value" type="text" readonly spellcheck="false" aria-labelledby="secret-title" aria-describedby="secret-note">
     <div class="generated">
       <button class="btn btn-sm" id="s-copy" type="button">Copy</button>
     </div>
