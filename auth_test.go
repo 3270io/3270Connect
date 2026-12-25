@@ -1141,3 +1141,21 @@ func TestAdminUpdateUserRejectsUnknownRole(t *testing.T) {
 		}
 	}
 }
+
+// The dialog opens with focus on the read-only token field. With no label a
+// screen reader announced a bare "edit, read-only" there, and nothing said the
+// value is never shown again.
+func TestTheOneTimeTokenFieldIsNamedAndSaysItIsShownOnce(t *testing.T) {
+	w := httptest.NewRecorder()
+	renderAuthPage(w, httptest.NewRequest(http.MethodGet, "/", nil), http.StatusOK, "admin-tokens.gohtml", authPageData{Title: "API tokens", Active: "tokens"})
+	body := w.Body.String()
+	for _, want := range []string{
+		`aria-labelledby="secret-title" aria-describedby="secret-note"`,
+		`<h2 id="secret-title">`,
+		`<p class="sub" id="secret-note">This is the only time it is shown.`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("admin-tokens.gohtml: missing %q", want)
+		}
+	}
+}
