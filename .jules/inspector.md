@@ -17,3 +17,8 @@
 **Finding:** `killProcessHandler` rejected pids <= 0 and its own pid but then signalled whatever pid it was given; under AUTH_MODE=none that let any caller stop an unrelated process. The MCP `stop_load_test` already required a published metrics file.
 **Learning:** Two paths that stop a process had different guards; the older dashboard one was never brought up to the MCP one.
 **Prevention:** `TestKillProcessHandlerRefusesAPIDThatIsNotARun`; any new signal-sending path must require `runstore.Read` for the pid.
+
+## 2026-12-25 - A workflow that failed before its first step was reported as completed
+**Finding:** An unwritable `OutputFilePath` or a missing `InputFilePath` returned from `runWorkflowWithEmulator` after the started count but before the failed one, so the run exited 0 and a load test printed "all green".
+**Learning:** `runConcurrentWorkflows` infers completions as started minus failed, so any path that leaves a workflow uncounted is reported as a success, not as a gap.
+**Prevention:** Every return after `totalWorkflowsStarted` is incremented must also count an outcome; `TestAWorkflowThatCannotBeSetUpCountsAsFailed` covers the setup ones.

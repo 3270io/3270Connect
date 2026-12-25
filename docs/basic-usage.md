@@ -43,7 +43,7 @@ the result, so a CI job can gate on the command itself:
 | 1 | Startup failure, such as a misconfigured `AUTH_MODE` |
 | 2 | Configuration or usage error |
 | 3 | At least one workflow could not reach the host |
-| 4 | At least one workflow failed a step, such as a `CheckValue` |
+| 4 | At least one workflow failed a step, such as a `CheckValue`, or could not open its output or input file |
 | 130 | Interrupted, or a load run that had to stop workflows still in flight when its grace period ran out |
 
 When a run has both, a connection failure (3) takes precedence over a step

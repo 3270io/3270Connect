@@ -1213,3 +1213,40 @@ func TestKillProcessHandlerRefusesAPIDThatIsNotARun(t *testing.T) {
 		t.Fatal("the bystander process was killed")
 	}
 }
+
+// A workflow that cannot open its output or its input file never reaches a
+// step. It was counted as started but not as failed, so the run exited 0 and a
+// load test's summary called it completed.
+func TestAWorkflowThatCannotBeSetUpCountsAsFailed(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("logs", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	savedErrors := errorList
+	savedStarted := atomic.LoadInt64(&totalWorkflowsStarted)
+	savedFailed := atomic.LoadInt64(&totalWorkflowsFailed)
+	t.Cleanup(func() {
+		errorList = savedErrors
+		atomic.StoreInt64(&totalWorkflowsStarted, savedStarted)
+		atomic.StoreInt64(&totalWorkflowsFailed, savedFailed)
+	})
+
+	for name, config := range map[string]*Configuration{
+		"output directory missing": {Host: "127.0.0.1", Port: 1, OutputFilePath: filepath.Join("missing", "out.html")},
+		"input file missing":       {Host: "127.0.0.1", Port: 1, OutputFilePath: "out.html", InputFilePath: "missing.txt"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			atomic.StoreInt64(&totalWorkflowsFailed, 0)
+			if err := runWorkflow(5000, config); err == nil {
+				t.Fatal("runWorkflow succeeded, want a setup error")
+			}
+			failed := atomic.LoadInt64(&totalWorkflowsFailed)
+			if failed != 1 {
+				t.Errorf("failed workflows = %d, want 1", failed)
+			}
+			if code := workflowExitCode(failed, 0, false); code != 4 {
+				t.Errorf("exit code = %d, want 4", code)
+			}
+		})
+	}
+}
