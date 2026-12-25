@@ -33,6 +33,10 @@ type stubIDP struct {
 	idToken string
 	// tokenError makes the token endpoint refuse.
 	tokenError string
+	// rsaKid names the published RSA key; a test rotates it with rsaKey.
+	rsaKid string
+	// keyFetches counts reads of the key set.
+	keyFetches int
 }
 
 func newStubIDP(t *testing.T) *stubIDP {
@@ -45,7 +49,7 @@ func newStubIDP(t *testing.T) *stubIDP {
 	if err != nil {
 		t.Fatal(err)
 	}
-	idp := &stubIDP{rsaKey: rsaKey, ecKey: ecKey}
+	idp := &stubIDP{rsaKey: rsaKey, ecKey: ecKey, rsaKid: "rsa-1"}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, r *http.Request) {
@@ -62,11 +66,12 @@ func newStubIDP(t *testing.T) *stubIDP {
 		})
 	})
 	mux.HandleFunc("/keys", func(w http.ResponseWriter, r *http.Request) {
+		idp.keyFetches++
 		writeJSON(w, map[string]any{"keys": []any{
 			map[string]any{
-				"kty": "RSA", "kid": "rsa-1", "use": "sig", "alg": "RS256",
-				"n": b64(rsaKey.N.Bytes()),
-				"e": b64(big.NewInt(int64(rsaKey.E)).Bytes()),
+				"kty": "RSA", "kid": idp.rsaKid, "use": "sig", "alg": "RS256",
+				"n": b64(idp.rsaKey.N.Bytes()),
+				"e": b64(big.NewInt(int64(idp.rsaKey.E)).Bytes()),
 			},
 			map[string]any{
 				"kty": "EC", "kid": "ec-1", "use": "sig", "alg": "ES256", "crv": "P-256",
@@ -329,6 +334,43 @@ func TestATamperedPayloadFailsOnTheSignature(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "does not verify") {
 		t.Fatalf("err = %v, want a signature failure", err)
 	}
+}
+
+// Providers rotate signing keys without notice. An unknown key ID has to cause a
+// refetch, or every sign-in fails until a restart; but not on every token, or
+// made-up key IDs would let anybody have this server hammer the provider.
+func TestARotatedSigningKeyIsPickedUpWithoutHammeringTheProvider(t *testing.T) {
+	idp := newStubIDP(t)
+	p := newTestProvider(t, idp)
+	check := func(step, token, wantErr string, wantFetches int) {
+		t.Helper()
+		_, err := p.VerifyIDToken(context.Background(), token, testNonce)
+		if wantErr == "" && err != nil {
+			t.Fatalf("%s: refused: %v", step, err)
+		}
+		if wantErr != "" && (err == nil || !strings.Contains(err.Error(), wantErr)) {
+			t.Fatalf("%s: err = %v, want it to mention %q", step, err, wantErr)
+		}
+		if idp.keyFetches != wantFetches {
+			t.Fatalf("%s: key set read %d times, want %d", step, idp.keyFetches, wantFetches)
+		}
+	}
+
+	before := idp.sign(t, "RS256", "rsa-1", goodClaims(idp))
+	check("first sign-in", before, "", 1)
+	check("known key", before, "", 1)
+
+	rotated, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idp.rsaKey, idp.rsaKid = rotated, "rsa-2"
+	after := idp.sign(t, "RS256", "rsa-2", goodClaims(idp))
+	check("unknown key inside the refetch interval", after, "no signing key", 1)
+
+	p.keys.fetchedAt = time.Now().Add(-minKeyRefetchInterval)
+	check("rotated key once the interval has passed", after, "", 2)
+	check("key the provider has withdrawn", before, "no signing key", 2)
 }
 
 // Discovery says which issuer it describes. A document that names a different
