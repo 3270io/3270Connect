@@ -1094,7 +1094,7 @@ func runWorkflowWithEmulator(e *connect3270.Emulator, config *Configuration, ove
 	if tmpFileName == "" {
 		tmpFile, err := os.CreateTemp("", "workflowOutput_")
 		if err != nil {
-			return handleError(err, fmt.Sprintf("Temp file creation failed - disk’s playing hide and seek: %v", err))
+			return failWorkflowSetup(err, fmt.Sprintf("Temp file creation failed - disk’s playing hide and seek: %v", err))
 		}
 		tmpFileName = tmpFile.Name()
 		tmpFile.Close()
@@ -1106,7 +1106,7 @@ func runWorkflowWithEmulator(e *connect3270.Emulator, config *Configuration, ove
 		}
 	}()
 	if err := e.InitializeOutput(tmpFileName, runAPI); err != nil {
-		return handleError(err, fmt.Sprintf("Failed to initialize output: %v", err))
+		return failWorkflowSetup(err, fmt.Sprintf("Failed to initialize output: %v", err))
 	}
 	workflowFailed := false
 	connectFailed := false
@@ -1115,7 +1115,7 @@ func runWorkflowWithEmulator(e *connect3270.Emulator, config *Configuration, ove
 	if config.InputFilePath != "" {
 		steps, err = loadInputFile(config.InputFilePath)
 		if err != nil {
-			return handleError(err, fmt.Sprintf("Failed to load input file: %v\n", err))
+			return failWorkflowSetup(err, fmt.Sprintf("Failed to load input file: %v\n", err))
 		}
 	} else {
 		steps = config.Steps
@@ -3798,9 +3798,14 @@ func showErrors() {
 	}
 }
 
-func handleError(err error, message string) error {
+// failWorkflowSetup records a workflow that was started but stopped before its
+// first step. Uncounted, it left the run exiting 0, and a load test reported
+// it as completed.
+func failWorkflowSetup(err error, message string) error {
 	pterm.Error.Println(message)
 	addError(err)
+	atomic.AddInt64(&totalWorkflowsFailed, 1)
+	metricsPkg.IncWorkflow("failure")
 	return err
 }
 
