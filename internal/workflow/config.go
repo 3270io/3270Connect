@@ -47,6 +47,18 @@ type WaitForFieldConfig struct {
 	Retries int     `json:"Retries,omitempty"`
 }
 
+// applyDefaults fills in whatever the workflow file left out. Zero counts as
+// left out, so a file cannot ask for no delay or no retries: an explicit 0 gets
+// the default as well.
+func (w *WaitForFieldConfig) applyDefaults() {
+	if w.Delay == 0 {
+		w.Delay = DefaultWaitForFieldDelay
+	}
+	if w.Retries == 0 {
+		w.Retries = DefaultWaitForFieldRetries
+	}
+}
+
 // UnmarshalJSON implements custom JSON unmarshaling to support both boolean and object formats.
 // Examples: "WaitForField": true or "WaitForField": { "Delay": 2, "Retries": 10 }
 func (w *WaitForFieldConfig) UnmarshalJSON(data []byte) error {
@@ -54,13 +66,7 @@ func (w *WaitForFieldConfig) UnmarshalJSON(data []byte) error {
 	var boolVal bool
 	if err := json.Unmarshal(data, &boolVal); err == nil {
 		w.Enabled = boolVal
-		// Set defaults when using boolean format
-		if w.Delay == 0 {
-			w.Delay = DefaultWaitForFieldDelay
-		}
-		if w.Retries == 0 {
-			w.Retries = DefaultWaitForFieldRetries
-		}
+		w.applyDefaults()
 		return nil
 	}
 
@@ -75,13 +81,7 @@ func (w *WaitForFieldConfig) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	w.Enabled = true // If object format is used, assume enabled
-	// Set defaults if not provided
-	if w.Delay == 0 {
-		w.Delay = DefaultWaitForFieldDelay
-	}
-	if w.Retries == 0 {
-		w.Retries = DefaultWaitForFieldRetries
-	}
+	w.applyDefaults()
 	return nil
 }
 
