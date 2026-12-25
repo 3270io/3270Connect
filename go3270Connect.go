@@ -2867,8 +2867,13 @@ func runDashboard() {
 		pterm.Error.Println("Failed to load embedded static files:", err)
 		return
 	}
+	staticAssets, err := newStaticAssetHandler(staticFiles)
+	if err != nil {
+		pterm.Error.Println("Failed to prepare embedded static files:", err)
+		return
+	}
 	dashboardRoutesOnce.Do(func() {
-		http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(staticFiles))))
+		http.Handle("/static/", http.StripPrefix("/static/", staticAssets))
 
 		// Register the start-process endpoint
 		http.HandleFunc("/start-process", startProcessHandler)
