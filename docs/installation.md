@@ -274,4 +274,4 @@ go test ./...
 ```
 
 Go 1.25 or newer. The x3270 binaries embedded in the build are produced
-separately; see [BUILD.md](https://github.com/3270io/3270Connect/blob/main/BUILD.md).
+separately; see [the build guide](BUILD.md).
