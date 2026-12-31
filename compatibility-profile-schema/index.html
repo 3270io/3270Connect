@@ -1818,8 +1818,7 @@ connect timing).</p>
 against new s3270 versions.</p>
 <h2 id="cross-environment-comparison">Cross-environment comparison<a class="headerlink" href="#cross-environment-comparison" title="Permanent link">&para;</a></h2>
 <p>The canonical comparison key is the tuple
-<code>(device.terminal_type, host.banner_signature, protocol.tn3270e,
-protocol.structured_fields)</code>.</p>
+<code>(device.terminal_type, host.banner_signature, protocol.tn3270e, protocol.structured_fields)</code>.</p>
 <p>Two profiles whose tuples match are compatible at the wire level even if
 their <code>capabilities.unknown</code> lists differ — the latter is a hint that
 the hosts implement different optional features (e.g. IND$FILE on z/OS
