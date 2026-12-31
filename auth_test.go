@@ -780,6 +780,24 @@ func TestPagesRender(t *testing.T) {
 	}
 }
 
+// A bare label beside a list of checkboxes names nothing, so a screen reader
+// moving through the group dialog heard account names with no word of what
+// ticking one does.
+func TestGroupDialogNamesItsMemberCheckboxes(t *testing.T) {
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	renderAuthPage(w, r, http.StatusOK, "admin-groups.gohtml", authPageData{Title: "Groups", Active: "groups", MaxGroupName: 64})
+	body := w.Body.String()
+	for _, want := range []string{
+		`<label id="g-members-label">Members</label>`,
+		`id="g-members" role="group" aria-labelledby="g-members-label"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the group dialog does not contain %q", want)
+		}
+	}
+}
+
 // A dialog's submit button stays disabled while its request is in flight.
 // A double click on Issue otherwise mints two tokens and shows only the
 // second secret, and on Save it reports a duplicate account for an account
