@@ -1384,7 +1384,11 @@ func runAPIWorkflow() {
 	default:
 		pterm.Warning.Printf("No credential is required. Set API_TOKEN, or %s=local for per-account tokens.\n", authz.ModeEnv)
 	}
-	if err := r.Run(apiAddr); err != nil {
+	// newAPIHTTPServer rather than r.Run so the REST API listener gets the
+	// same slow-header and idle-connection timeouts the dashboard server has:
+	// r.Run drops to http.ListenAndServe, which sets neither.
+	server := newAPIHTTPServer(r, apiAddr)
+	if err := server.ListenAndServe(); err != nil {
 		pterm.Error.Printf("API server crashed - send coffee: %v\n", err)
 	}
 }
