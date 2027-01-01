@@ -3133,12 +3133,12 @@
       };
     }
 
-    /* The screen text inside <pre> is written unescaped, so it is taken as
-       it stands — decoding it would corrupt an ampersand a host really
-       painted. */
+    /* The screen text inside <pre> is written HTML-escaped, so it is decoded
+       here: left as it is, a "===>" prompt reads "===&gt;" and every column
+       after it is three out. */
     function toCapture(attrChunk, body) {
       var attrs = readAttrs(attrChunk);
-      var screen = splitScreen(body);
+      var screen = splitScreen(decodeAttr(body));
       var text = screen.lines.join('\n');
       return {
         seq: num(attrs['data-capture'], 0),
