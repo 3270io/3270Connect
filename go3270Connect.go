@@ -3180,12 +3180,38 @@ func cleanupProcessArtifacts(pid int, metricsFile string) {
 	}
 }
 
+// parsedMetricsFile is one metrics file as it was last parsed, with what its
+// directory entry said at the time.
+type parsedMetricsFile struct {
+	modTime time.Time
+	size    int64
+	metrics Metrics
+}
+
+// parsedMetricsFiles holds the last parse of every metrics file, by path. The
+// file of a run that has ended stays in the directory and never changes again,
+// and every dashboard poll used to read and parse all of them: with 100 ended
+// runs that was most of the poll. A file is parsed again when its time or size
+// moves. Each pass builds a new map from the files it saw and swaps it in, so
+// a deleted file is dropped and no map is written while another poll reads it.
+// The sample slices inside are shared between polls and must not be changed.
+//
+// Only the parse is kept. Whether the process is alive, and how long it has
+// left, are still worked out afresh every time.
+var parsedMetricsFiles atomic.Pointer[map[string]parsedMetricsFile]
+
 func readDashboardMetrics(baseDir string) ([]Metrics, []ExtendedMetrics) {
 	files, err := filepath.Glob(filepath.Join(baseDir, "metrics_*.json"))
 	if err != nil {
 		pterm.Warning.Printf("Error listing metrics files from %s: %v\n", baseDir, err)
 		return nil, nil
 	}
+	var known map[string]parsedMetricsFile
+	if p := parsedMetricsFiles.Load(); p != nil {
+		known = *p
+	}
+	seen := make(map[string]parsedMetricsFile, len(files))
+	defer parsedMetricsFiles.Store(&seen)
 	var metricsList []Metrics
 	var extendedList []ExtendedMetrics
 	for _, f := range files {
@@ -3198,19 +3224,26 @@ func readDashboardMetrics(baseDir string) ([]Metrics, []ExtendedMetrics) {
 			continue
 		}
 
-		data, err := os.ReadFile(f)
-		if err != nil {
-			if os.IsNotExist(err) {
+		parsed, ok := known[f]
+		if !ok || parsed.size != fi.Size() || !parsed.modTime.Equal(fi.ModTime()) {
+			data, err := os.ReadFile(f)
+			if err != nil {
+				if os.IsNotExist(err) {
+					continue
+				}
+				pterm.Warning.Printf("Error reading metrics file %s: %v\n", f, err)
 				continue
 			}
-			pterm.Warning.Printf("Error reading metrics file %s: %v\n", f, err)
-			continue
+			// The time and size are from before the read: if the run rewrote
+			// its file in between, the next pass sees them move and reads again.
+			parsed = parsedMetricsFile{modTime: fi.ModTime(), size: fi.Size()}
+			if err := json.Unmarshal(data, &parsed.metrics); err != nil {
+				pterm.Warning.Printf("Error unmarshaling metrics %s: %v\n", f, err)
+				continue
+			}
 		}
-		var m Metrics
-		if err := json.Unmarshal(data, &m); err != nil {
-			pterm.Warning.Printf("Error unmarshaling metrics %s: %v\n", f, err)
-			continue
-		}
+		seen[f] = parsed
+		m := parsed.metrics
 		if m.PID == os.Getpid() && *startDashboard {
 			continue
 		}
