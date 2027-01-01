@@ -19,9 +19,11 @@ import (
 	"flag"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The interface both listeners bind when nothing says otherwise.
@@ -96,6 +98,23 @@ func dashboardURL(host string, port int) string {
 // from the network, which is worth saying out loud when it happens.
 func bindsEveryInterface(host string) bool {
 	return isAllInterfaces(host)
+}
+
+// newAPIHTTPServer wraps the REST API handler in an http.Server with the
+// slowloris-resistant timeouts missing from gin's r.Run. ReadHeaderTimeout
+// caps how long a client may take to deliver its request headers, which is
+// what a slow-header attack holds open to pin down every server goroutine;
+// IdleTimeout bounds keep-alive connections the same way. No ReadTimeout or
+// WriteTimeout, because a workflow execute can legitimately take longer than
+// either would allow. Matches the dashboard server in go3270Connect.go, which
+// sets both timeouts for the same reason.
+func newAPIHTTPServer(handler http.Handler, addr string) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
 }
 
 // isAllInterfaces reports whether a bind host means "every interface". It is

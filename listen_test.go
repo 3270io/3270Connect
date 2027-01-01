@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"net/http"
+	"testing"
+)
 
 func TestResolveBindHost(t *testing.T) {
 	const env = "TEST_3270CONNECT_BIND"
@@ -97,5 +100,23 @@ func TestBindsEveryInterface(t *testing.T) {
 		if bindsEveryInterface(host) {
 			t.Errorf("bindsEveryInterface(%q) = true, want false", host)
 		}
+	}
+}
+
+// Gin's r.Run drops to http.ListenAndServe, which sets no timeouts, so the
+// REST API listener held a goroutine open per slowly-delivered request. The
+// console's own server was given these timeouts; this test holds the API
+// listener to the same floor so the two cannot drift apart.
+func TestNewAPIHTTPServerHasSlowHeaderTimeouts(t *testing.T) {
+	handler := http.NewServeMux()
+	server := newAPIHTTPServer(handler, "127.0.0.1:0")
+	if server.ReadHeaderTimeout <= 0 {
+		t.Errorf("ReadHeaderTimeout = %v, want a positive cap", server.ReadHeaderTimeout)
+	}
+	if server.IdleTimeout <= 0 {
+		t.Errorf("IdleTimeout = %v, want a positive cap", server.IdleTimeout)
+	}
+	if server.Addr != "127.0.0.1:0" || server.Handler == nil {
+		t.Errorf("addr=%q handler=%v, want the values passed in", server.Addr, server.Handler != nil)
 	}
 }
