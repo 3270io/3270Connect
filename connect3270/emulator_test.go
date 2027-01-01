@@ -1,6 +1,7 @@
 package connect3270
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -300,5 +301,15 @@ func TestNormalizeDataLines(t *testing.T) {
 				t.Errorf("NormalizeDataLines(%q) = %q, want %q", tc.raw, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestConnectSaysAShutdownStoppedIt(t *testing.T) {
+	RequestShutdown()
+	t.Cleanup(ResetShutdown)
+
+	err := NewEmulator("mvs.example.com", 23, "5000").Connect()
+	if !errors.Is(err, ErrShutdownRequested) {
+		t.Fatalf("Connect during a shutdown = %v, want ErrShutdownRequested", err)
 	}
 }
