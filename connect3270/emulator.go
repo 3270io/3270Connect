@@ -150,6 +150,10 @@ var errScriptTransport = errors.New("script transport error")
 // in exactly the same way.
 var ErrInvalidConfiguration = errors.New("invalid terminal configuration")
 
+// ErrShutdownRequested reports a connect abandoned because RequestShutdown was
+// called. It is a graceful stop, so callers must not count it as a failure.
+var ErrShutdownRequested = errors.New("shutdown requested")
+
 // Emulator base struct to x3270 terminal emulator
 type Emulator struct {
 	Host       string
@@ -910,7 +914,7 @@ func (e *Emulator) Connect() error {
 	// Retry logic for connecting
 	for retries := 0; retries < maxRetries; retries++ {
 		if ShutdownRequested() {
-			return fmt.Errorf("shutdown requested")
+			return ErrShutdownRequested
 		}
 
 		if e.ScriptPort == "" {
@@ -930,7 +934,7 @@ func (e *Emulator) Connect() error {
 				return err
 			}
 			// Don't log shutdown errors as errors - they are expected during graceful shutdown
-			if err.Error() != "shutdown requested" {
+			if !errors.Is(err, ErrShutdownRequested) {
 				if retries+1 == maxRetries {
 					// Plain text through the standard logger rather than a
 					// coloured banner. This is a library, and its one piece
@@ -1262,7 +1266,7 @@ func (e *Emulator) createApp() error {
 	attempt := 0
 	for time.Now().Before(deadline) {
 		if ShutdownRequested() {
-			return fmt.Errorf("shutdown requested")
+			return ErrShutdownRequested
 		}
 		// A refused connection, a name that does not resolve or a
 		// certificate the emulator will not accept all end the same way:

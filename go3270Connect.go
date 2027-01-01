@@ -1152,7 +1152,7 @@ func runWorkflowWithEmulator(e *connect3270.Emulator, config *Configuration, ove
 		if shouldAutoWaitForField(config, step, connected) {
 			timeout := time.Duration(config.WaitForField.Delay * float64(time.Second))
 			if waitErr := e.WaitForField(timeout, config.WaitForField.Retries); waitErr != nil {
-				if waitErr.Error() == "shutdown requested" {
+				if errors.Is(waitErr, connect3270.ErrShutdownRequested) {
 					break
 				}
 				workflowFailed = true
@@ -1176,7 +1176,7 @@ func runWorkflowWithEmulator(e *connect3270.Emulator, config *Configuration, ove
 		err := executeStep(e, step, tmpFileName, config.Token)
 		metricsPkg.ObserveStep(step.Type, time.Since(stepStart))
 		if err != nil {
-			if err.Error() == "shutdown requested" {
+			if errors.Is(err, connect3270.ErrShutdownRequested) {
 				break // Graceful stop: do not count as failure
 			}
 			if step.Type == "Connect" {
